@@ -96,6 +96,7 @@ object BridgeState {
                 log("${event.console} non è entrata: ${event.message}")
                 _ui.update { it.copy(joining = false, error = event.message) }
             }
+            is BridgeEvent.LocalNetworkBlocked -> log("Il sistema blocca la rete locale")
         }
     }
 }

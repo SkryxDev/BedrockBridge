@@ -6,6 +6,7 @@
 pub mod discovery;
 pub mod handshake;
 mod host;
+mod neighbours;
 mod server;
 mod templates;
 

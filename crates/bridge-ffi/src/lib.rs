@@ -71,6 +71,8 @@ pub enum BridgeEvent {
         console: String,
         message: String,
     },
+    /// Manca il permesso per la rete locale.
+    LocalNetworkBlocked,
 }
 
 impl From<HostEvent> for BridgeEvent {
@@ -95,6 +97,7 @@ impl From<HostEvent> for BridgeEvent {
                 server: server.to_string(),
                 console: console.to_string(),
             },
+            HostEvent::LocalNetworkBlocked => Self::LocalNetworkBlocked,
             HostEvent::JoinFailed {
                 server,
                 console,
@@ -124,9 +127,11 @@ pub struct Bridge {
 
 #[uniffi::export]
 impl Bridge {
+    /// Con `sweep` si annuncia a tutta la rete, per i dispositivi che non ricevono i broadcast.
     #[uniffi::constructor]
     pub fn start(
         servers: Vec<String>,
+        sweep: bool,
         listener: Arc<dyn BridgeListener>,
     ) -> Result<Arc<Self>, BridgeError> {
         log::forward_to(listener.clone());
@@ -135,9 +140,11 @@ impl Bridge {
             .map(|server| server.parse())
             .collect::<Result<Vec<ServerAddress>, _>>()
             .map_err(BridgeError::new)?;
+        let mut config = HostConfig::new(servers);
+        config.sweep = sweep;
         let runtime = runtime()?;
         let (host, mut events) = runtime
-            .block_on(Host::start(HostConfig::new(servers)))
+            .block_on(Host::start(config))
             .map_err(BridgeError::new)?;
         runtime.spawn(async move {
             while let Some(event) = events.recv().await {
@@ -214,14 +221,14 @@ mod tests {
     fn avvia_riferisce_e_si_ferma() {
         let (sender, events) = mpsc::channel();
         let listener = Arc::new(Recorder(Mutex::new(sender)));
-        let bridge = Bridge::start(vec!["127.0.0.1:1".into()], listener.clone()).unwrap();
+        let bridge = Bridge::start(vec!["127.0.0.1:1".into()], false, listener.clone()).unwrap();
         let event = events.recv_timeout(Duration::from_secs(10)).unwrap();
         assert!(matches!(event, BridgeEvent::ServerOffline { .. }));
 
         bridge.stop();
         bridge.stop();
         // Fermandosi libera la porta: deve poter ripartire subito.
-        Bridge::start(vec!["127.0.0.1:1".into()], listener)
+        Bridge::start(vec!["127.0.0.1:1".into()], true, listener)
             .unwrap()
             .stop();
     }

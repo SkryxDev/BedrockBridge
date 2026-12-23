@@ -2,6 +2,7 @@
 
 use crate::discovery::{self, Body, Receipt};
 use crate::handshake::Handshake;
+use crate::neighbours::neighbours;
 use crate::server::{ServerAddress, ServerStatus, StatusError, fetch_status};
 use bytes::Bytes;
 use nethernet::connection::{Connection, ConnectionInput, IceMode};
@@ -40,6 +41,9 @@ pub struct HostConfig {
     pub port: u16,
     /// Console a cui annunciarsi scrivendo direttamente, senza aspettare una richiesta.
     pub direct: Vec<SocketAddr>,
+    /// Si annuncia a tutti i dispositivi della rete di casa. Serve su iPhone, dove le richieste in
+    /// broadcast della console non arrivano senza un permesso di Apple.
+    pub sweep: bool,
     /// Ignora le richieste in broadcast, come accade su iPhone senza il permesso di Apple.
     pub ignore_requests: bool,
     pub refresh_every: Duration,
@@ -51,6 +55,7 @@ impl HostConfig {
             servers,
             port: discovery::DISCOVERY_PORT,
             direct: Vec::new(),
+            sweep: false,
             ignore_requests: false,
             refresh_every: Duration::from_secs(30),
         }
@@ -83,6 +88,8 @@ pub enum HostEvent {
         console: IpAddr,
         reason: JoinError,
     },
+    /// Il sistema non lascia parlare con la rete di casa: di solito manca il permesso.
+    LocalNetworkBlocked,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -150,7 +157,10 @@ impl Host {
             ));
         }
         if !config.direct.is_empty() {
-            tasks.push(tokio::spawn(shared.announce(config.direct)));
+            tasks.push(tokio::spawn(shared.clone().announce(config.direct)));
+        }
+        if config.sweep {
+            tasks.push(tokio::spawn(shared.sweep(config.port)));
         }
         Ok((Self { local_addr, tasks }, receiver))
     }
@@ -327,6 +337,48 @@ impl Shared {
                 self.send_cards(*console).await;
             }
             tokio::time::sleep(ANNOUNCE_EVERY).await;
+        }
+    }
+
+    /// Un giro completo ogni [`ANNOUNCE_EVERY`], diluito per non intasare il Wi-Fi.
+    async fn sweep(self: Arc<Self>, port: u16) {
+        let mut blocked = false;
+        loop {
+            let cards: Vec<Vec<u8>> = self
+                .worlds
+                .iter()
+                .filter_map(|(id, world)| {
+                    let card = lock(&world.card).clone()?;
+                    Some(discovery::encode(*id, &Body::Response(card)))
+                })
+                .collect();
+            let targets = if cards.is_empty() {
+                Vec::new()
+            } else {
+                neighbours()
+            };
+            let mut reached = 0;
+            for target in &targets {
+                for card in &cards {
+                    // Gli indirizzi senza nessuno dietro danno errore: è normale.
+                    if self.socket.send_to(card, (*target, port)).await.is_ok() {
+                        reached += 1;
+                    }
+                }
+                tokio::time::sleep(ANNOUNCE_EVERY / targets.len() as u32).await;
+            }
+            if targets.is_empty() {
+                tokio::time::sleep(ANNOUNCE_EVERY / 4).await;
+                continue;
+            }
+            tracing::debug!(dispositivi = targets.len(), "annuncio a tutta la rete");
+            // Se nemmeno un invio parte, router compreso, è il sistema a impedirlo.
+            if (reached == 0) != blocked {
+                blocked = reached == 0;
+                if blocked {
+                    self.emit(HostEvent::LocalNetworkBlocked);
+                }
+            }
         }
     }
 

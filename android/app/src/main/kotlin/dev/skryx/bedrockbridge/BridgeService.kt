@@ -64,7 +64,7 @@ class BridgeService : Service() {
         network.use(network.home())
         acquireLocks()
         try {
-            bridge = Bridge.start(listOf(address), Listener)
+            bridge = Bridge.start(listOf(address), sweep = false, Listener)
             BridgeState.log("In ascolto per $address")
         } catch (error: BridgeException) {
             BridgeState.failed(error.message.orEmpty())

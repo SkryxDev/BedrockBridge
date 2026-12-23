@@ -31,8 +31,11 @@ enum Command {
         /// Scrive direttamente a questa console invece di aspettare che cerchi
         #[arg(long, value_name = "IP")]
         direct: Vec<IpAddr>,
+        /// Si annuncia a tutta la rete di casa, come fa l'app per iPhone
+        #[arg(long)]
+        sweep: bool,
         /// Ignora le ricerche della console, come farebbe un iPhone senza permesso
-        #[arg(long, requires = "direct")]
+        #[arg(long)]
         ignore_requests: bool,
     },
     /// Controlla se un server è raggiungibile e pronto per le console
@@ -57,6 +60,7 @@ async fn main() -> ExitCode {
         Command::Start {
             servers,
             direct,
+            sweep,
             ignore_requests,
         } => {
             let mut config = HostConfig::new(servers);
@@ -64,6 +68,7 @@ async fn main() -> ExitCode {
                 .into_iter()
                 .map(|ip| SocketAddr::new(ip, DISCOVERY_PORT))
                 .collect();
+            config.sweep = sweep;
             config.ignore_requests = ignore_requests;
             start(config).await
         }
@@ -117,5 +122,6 @@ fn line(event: &HostEvent) -> String {
             console,
             reason,
         } => format!("{console} non è entrata in {server}: {reason}"),
+        HostEvent::LocalNetworkBlocked => "Il sistema blocca la rete locale".into(),
     }
 }
