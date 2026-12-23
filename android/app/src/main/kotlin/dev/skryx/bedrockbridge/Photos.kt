@@ -18,6 +18,7 @@ import kotlinx.coroutines.withContext
 
 /** The photos chosen as backgrounds: shrunken copies, which stay even if the original goes away. */
 class Photos(private val context: Context) {
+    /** Called this way since 0.2.0: another name would lose the photos already chosen. */
     private val folder = File(context.filesDir, "sfondi")
 
     /** Copies the photo into the app and returns the file's name. */

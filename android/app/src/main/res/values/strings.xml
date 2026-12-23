@@ -63,7 +63,7 @@
     <string name="start_failed_title">I can\'t start</string>
     <string name="contacting_title">Contacting the server</string>
     <string name="contacting_body">Checking that it\'s on.</string>
-    <string name="down_title">No answer</string>
+    <string name="down_title">The server isn\'t ready</string>
     <string name="down_body">%1$s I\'ll keep trying on my own.</string>
     <string name="waiting_title">Over to the Xbox</string>
     <string name="waiting_body">Open Minecraft and choose “%1$s” among the LAN games.</string>

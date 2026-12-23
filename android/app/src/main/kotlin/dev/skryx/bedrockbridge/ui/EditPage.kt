@@ -74,7 +74,7 @@ fun EditPage(draft: Draft, onClose: () -> Unit, onSave: () -> Unit, pickPhoto: P
     val save = { focus.clearFocus(); onSave() }
     Column(Modifier.fillMaxSize().background(Night.bedrock).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.weight(1f).verticalScroll(rememberScrollState()), Alignment.TopCenter) {
-            Crossfade(draft.scenery to draft.photo, label = "sfondo") { (scenery, photo) ->
+            Crossfade(draft.scenery to draft.photo, label = "background") { (scenery, photo) ->
                 Landscape(scenery, photo, Modifier.fillMaxWidth().height(217.dp))
             }
             Spacer(

@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -49,35 +52,45 @@ fun Landscape(
 ) {
     val filter = if (asleep) Asleep else null
     Box(modifier.clipToBounds().background(Night.slot)) {
-        if (photo == null) {
-            Spacer(
-                Modifier.fillMaxSize().drawWithCache {
-                    val unit = pixel.roundToPx().coerceAtLeast(1)
-                    val columns = ceil(size.width / unit).toInt().coerceAtLeast(1)
-                    val rows = ceil(size.height / unit).toInt().coerceAtLeast(1)
-                    val picture = picture(scenery, columns, rows)
-                    onDrawBehind {
-                        drawImage(
-                            picture,
-                            // If half a pixel is left over, half stays out on each side; the ground stays whole.
-                            dstOffset = IntOffset(
-                                ((size.width - columns * unit) / 2).toInt(), (size.height - rows * unit).toInt(),
-                            ),
-                            dstSize = IntSize(columns * unit, rows * unit),
-                            colorFilter = filter,
-                            filterQuality = FilterQuality.None,
-                        )
-                    }
-                },
-            )
-        } else {
-            val photos = LocalPhotos.current
-            val image by produceState<ImageBitmap?>(null, photo) { value = photos.load(photo)?.asImageBitmap() }
-            image?.let {
-                Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = filter)
-            }
-        }
+        if (photo == null) SceneryPicture(scenery, pixel, filter) else PhotoPicture(photo, scenery, pixel, filter)
     }
+}
+
+@Composable
+private fun PhotoPicture(photo: String, scenery: Scenery, pixel: Dp, filter: ColorFilter?) {
+    val photos = LocalPhotos.current
+    var missing by remember(photo) { mutableStateOf(false) }
+    val image by produceState<ImageBitmap?>(null, photo) {
+        value = photos.load(photo)?.asImageBitmap()
+        missing = value == null
+    }
+    image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = filter) }
+    // The photo's file is gone: the landscape takes its place.
+    if (missing) SceneryPicture(scenery, pixel, filter)
+}
+
+@Composable
+private fun SceneryPicture(scenery: Scenery, pixel: Dp, filter: ColorFilter?) {
+    Spacer(
+        Modifier.fillMaxSize().drawWithCache {
+            val unit = pixel.roundToPx().coerceAtLeast(1)
+            val columns = ceil(size.width / unit).toInt().coerceAtLeast(1)
+            val rows = ceil(size.height / unit).toInt().coerceAtLeast(1)
+            val picture = picture(scenery, columns, rows)
+            onDrawBehind {
+                drawImage(
+                    picture,
+                    // If half a pixel is left over, half stays out on each side; the ground stays whole.
+                    dstOffset = IntOffset(
+                        ((size.width - columns * unit) / 2).toInt(), (size.height - rows * unit).toInt(),
+                    ),
+                    dstSize = IntSize(columns * unit, rows * unit),
+                    colorFilter = filter,
+                    filterQuality = FilterQuality.None,
+                )
+            }
+        },
+    )
 }
 
 private fun picture(scenery: Scenery, columns: Int, rows: Int): ImageBitmap {

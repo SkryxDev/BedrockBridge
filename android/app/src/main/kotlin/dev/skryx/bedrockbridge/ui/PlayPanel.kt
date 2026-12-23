@@ -107,7 +107,7 @@ private fun Words(
     val done = state.stage == Stage.Transferred || state.stage == Stage.StartFailed
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         AnimatedContent(
-            head, Modifier.weight(1f), transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "titolo",
+            head, Modifier.weight(1f), transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "title",
         ) {
             Text(
                 it,
@@ -126,7 +126,7 @@ private fun Words(
     }
     val waiting = state.stage in setOf(Stage.WaitingConsole, Stage.ConsoleFound, Stage.JoinFailed)
     Column(Modifier.padding(top = 6.dp, bottom = 14.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
-        AnimatedContent(body, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "spiegazione") {
+        AnimatedContent(body, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "explanation") {
             Text(
                 it,
                 Modifier.fillMaxWidth(),
@@ -176,7 +176,7 @@ private fun RowScope.Steps(stage: Stage) {
 @Composable
 private fun RowScope.StepBox(icon: List<String>, name: String, detail: String, step: Step) {
     val shape = RoundedCornerShape(18.dp)
-    val color by animateColorAsState(step.color, label = "colore")
+    val color by animateColorAsState(step.color, label = "color")
     val marked = step == Step.Now || step == Step.Wrong
     Column(
         Modifier.weight(1f).fillMaxHeight().heightIn(min = 80.dp).background(Night.panel, shape)

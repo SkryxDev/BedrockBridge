@@ -62,7 +62,7 @@
     <string name="start_failed_title">Non riesco a partire</string>
     <string name="contacting_title">Contatto il server</string>
     <string name="contacting_body">Controllo che sia acceso.</string>
-    <string name="down_title">Nessuna risposta</string>
+    <string name="down_title">Il server non è pronto</string>
     <string name="down_body">%1$s Continuo a riprovare da solo.</string>
     <string name="waiting_title">Ora tocca alla Xbox</string>
     <string name="waiting_body">Apri Minecraft e scegli «%1$s» tra le partite LAN.</string>

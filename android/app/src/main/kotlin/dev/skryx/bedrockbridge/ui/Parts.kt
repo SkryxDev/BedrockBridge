@@ -261,9 +261,9 @@ fun SwitchRow(title: String, detail: String, checked: Boolean, onChange: (Boolea
         Modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange),
         first,
     ) {
-        val track by animateColorAsState(if (checked) Night.lantern else Night.line, label = "binario")
-        val thumb by animateColorAsState(if (checked) Night.onLantern else Night.textSoft, label = "pomello")
-        val shift by animateDpAsState(if (checked) 24.dp else 4.dp, label = "posizione")
+        val track by animateColorAsState(if (checked) Night.lantern else Night.line, label = "track")
+        val thumb by animateColorAsState(if (checked) Night.onLantern else Night.textSoft, label = "knob")
+        val shift by animateDpAsState(if (checked) 24.dp else 4.dp, label = "position")
         Box(Modifier.size(50.dp, 30.dp).background(track, CircleShape)) {
             Box(Modifier.offset { IntOffset(shift.roundToPx(), 4.dp.roundToPx()) }.size(22.dp).background(thumb, CircleShape))
         }
