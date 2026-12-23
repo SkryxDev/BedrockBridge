@@ -2,12 +2,17 @@ import SwiftUI
 
 @main
 struct BedrockBridgeApp: App {
-    @State private var model = BridgeModel()
+    @State private var model = AppModel()
     @Environment(\.scenePhase) private var phase
+
+    init() {
+        // The core explains its errors in the same language as the rest of the app.
+        setLanguage(tag: Bundle.main.preferredLocalizations.first ?? "en")
+    }
 
     var body: some Scene {
         WindowGroup {
-            BridgeScreen(model: model)
+            RootView(model: model)
                 .preferredColorScheme(.dark)
                 .tint(Night.lantern)
         }

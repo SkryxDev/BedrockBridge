@@ -8,6 +8,10 @@
 
 /* Begin PBXBuildFile section */
 		BB0000000000000000000010 /* bridge_ffi.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000011 /* bridge_ffi.swift */; };
+		BB0000000000000000000100 /* jetbrains_mono_regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000101 /* jetbrains_mono_regular.ttf */; };
+		BB0000000000000000000110 /* jetbrains_mono_semibold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000111 /* jetbrains_mono_semibold.ttf */; };
+		BB0000000000000000000120 /* jetbrains_mono_bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000121 /* jetbrains_mono_bold.ttf */; };
+		BB0000000000000000000130 /* jetbrains_mono_extrabold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000131 /* jetbrains_mono_extrabold.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -15,6 +19,10 @@
 		BB0000000000000000000012 /* BedrockBridge.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BedrockBridge.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BB0000000000000000000013 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BB0000000000000000000014 /* build-core.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "build-core.sh"; sourceTree = "<group>"; };
+		BB0000000000000000000101 /* jetbrains_mono_regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = jetbrains_mono_regular.ttf; sourceTree = "<group>"; };
+		BB0000000000000000000111 /* jetbrains_mono_semibold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = jetbrains_mono_semibold.ttf; sourceTree = "<group>"; };
+		BB0000000000000000000121 /* jetbrains_mono_bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = jetbrains_mono_bold.ttf; sourceTree = "<group>"; };
+		BB0000000000000000000131 /* jetbrains_mono_extrabold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = jetbrains_mono_extrabold.ttf; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -39,8 +47,21 @@
 				BB0000000000000000000011 /* bridge_ffi.swift */,
 				BB0000000000000000000013 /* Info.plist */,
 				BB0000000000000000000014 /* build-core.sh */,
+				BB0000000000000000000042 /* Fonts shared with Android */,
 				BB0000000000000000000041 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		BB0000000000000000000042 /* Fonts shared with Android */ = {
+			isa = PBXGroup;
+			children = (
+				BB0000000000000000000101 /* jetbrains_mono_regular.ttf */,
+				BB0000000000000000000111 /* jetbrains_mono_semibold.ttf */,
+				BB0000000000000000000121 /* jetbrains_mono_bold.ttf */,
+				BB0000000000000000000131 /* jetbrains_mono_extrabold.ttf */,
+			);
+			name = "Fonts shared with Android";
+			path = ../android/app/src/main/res/font;
 			sourceTree = "<group>";
 		};
 		BB0000000000000000000041 /* Products */ = {
@@ -85,9 +106,10 @@
 				LastUpgradeCheck = 2730;
 			};
 			buildConfigurationList = BB0000000000000000000081 /* Build configuration list for PBXProject "BedrockBridge" */;
-			developmentRegion = it;
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
+				en,
 				it,
 				Base,
 			);
@@ -108,6 +130,10 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BB0000000000000000000100 /* jetbrains_mono_regular.ttf in Resources */,
+				BB0000000000000000000110 /* jetbrains_mono_semibold.ttf in Resources */,
+				BB0000000000000000000120 /* jetbrains_mono_bold.ttf in Resources */,
+				BB0000000000000000000130 /* jetbrains_mono_extrabold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -158,7 +184,10 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				ONLY_ACTIVE_ARCH = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
@@ -174,7 +203,10 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_VERSION = 6.0;
 				VALIDATE_PRODUCT = YES;
@@ -186,7 +218,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = BedrockBridge;
@@ -194,7 +226,7 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				LIBRARY_SEARCH_PATHS = "$(inherited) $(RUST_LIBRARY_DIR)";
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.1;
 				OTHER_LDFLAGS = "-lbridge_ffi";
 				PRODUCT_BUNDLE_IDENTIFIER = dev.skryx.bedrockbridge;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -211,7 +243,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = BedrockBridge;
@@ -219,7 +251,7 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				LIBRARY_SEARCH_PATHS = "$(inherited) $(RUST_LIBRARY_DIR)";
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.1;
 				OTHER_LDFLAGS = "-lbridge_ffi";
 				PRODUCT_BUNDLE_IDENTIFIER = dev.skryx.bedrockbridge;
 				PRODUCT_NAME = "$(TARGET_NAME)";

@@ -1,68 +1,107 @@
 import SwiftUI
 
-/// La scena del banner, viva: il ponte si costruisce man mano che i passi riescono. A destra quando
-/// il server risponde, a sinistra quando il telefono trova la console.
+/// The framing, in scene pixels: how much sky, how much rock, how high the moon.
+enum SceneFrame: Int {
+    case panel, page
+    /// Inside a card: the rock reaches the edge instead of fading into the background.
+    case card
+
+    // The page has more sky than on Android: here the clock and the camera reach further down.
+    var sky: Int { [34, 47, 30][rawValue] }
+    var rock: Int { [5, 8, 3][rawValue] }
+    var moon: Int { [6, 17, 5][rawValue] }
+}
+
+/// The banner's scene, alive: the bridge builds itself as the steps succeed. On the right when the
+/// server answers, on the left when the phone finds the console.
 struct BridgeScene: View {
     let stage: Stage
-    let width: CGFloat
-    /// Lo spazio occupato dall'orologio, che il cielo copre.
-    let inset: CGFloat
+    let frame: SceneFrame
+
+    /// The moment that stays on screen without animations: the phone is calling.
+    private static let stillTick = 15
+    private static let beat = 0.07
 
     @Environment(\.displayScale) private var scale
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.animations) private var animations
     @State private var serverSide = Slide()
     @State private var consoleSide = Slide()
+    @State private var opened = Date.now
 
     var body: some View {
-        // Un pixel della scena copre un numero intero di pixel dello schermo, altrimenti i bordi sfumano.
-        let device = max(1, min((Pixel.size * scale).rounded(), (width * scale / CGFloat(PixelScene.minimumColumns)).rounded(.down)))
-        let unit = device / scale
-        let scene = PixelScene.cached(columns: Int((width / unit).rounded(.up)), skyInset: Int((inset / unit).rounded(.up)))
-        TimelineView(.animation(minimumInterval: 0.07, paused: reduceMotion)) { context in
-            let now = context.date
-            let frame = scene.render(
-                stage: stage,
-                serverSide: reduceMotion ? serverSide.target : serverSide.value(at: now),
-                consoleSide: reduceMotion ? consoleSide.target : consoleSide.value(at: now),
-                tick: reduceMotion ? 0 : Int(now.timeIntervalSinceReferenceDate / 0.07) % 100_000
-            )
-            if let frame {
-                Image(decorative: frame, scale: 1)
-                    .interpolation(.none)
-                    .antialiased(false)
-                    .resizable()
-                    .frame(width: CGFloat(scene.columns) * unit, height: CGFloat(scene.rows) * unit)
+        SceneSpace(rows: PixelScene.rows(frame), scale: scale) {
+            GeometryReader { space in
+                let unit = SceneSpace.unit(width: space.size.width, scale: scale)
+                let scene = PixelScene.cached(columns: max(Int((space.size.width / unit).rounded(.up)), PixelScene.minimumColumns), frame)
+                TimelineView(.animation(minimumInterval: Self.beat, paused: !animations)) { time in
+                    let now = time.date
+                    let picture = scene.render(
+                        stage: stage,
+                        serverSide: animations ? serverSide.value(at: now) : serverSide.target,
+                        consoleSide: animations ? consoleSide.value(at: now) : consoleSide.target,
+                        tick: Self.stillTick + (animations ? max(Int(now.timeIntervalSince(opened) / Self.beat), 0) : 0)
+                    )
+                    if let picture {
+                        Image(decorative: picture, scale: 1)
+                            .interpolation(.none)
+                            .antialiased(false)
+                            .resizable()
+                            .frame(width: CGFloat(scene.columns) * unit, height: CGFloat(scene.rows) * unit)
+                            .frame(width: space.size.width)
+                    }
+                }
             }
         }
-        .frame(width: width, height: CGFloat(scene.rows) * unit)
         .clipped()
         .accessibilityElement()
-        .accessibilityLabel("Un ponte di blocchi tra la console, il telefono e il server")
-        .onChange(of: stage, initial: true) { _, stage in
-            serverSide.move(to: stage.serverReached ? 1 : 0)
-            consoleSide.move(to: stage.consoleReached ? 1 : 0)
+        .accessibilityLabel(tr(.sceneDescription))
+        .onChange(of: stage, initial: true) { before, stage in
+            // A scene that has just opened shows right away how far things are.
+            let jump = before == stage
+            serverSide.move(to: stage.serverReached ? 1 : 0, at: jump ? .distantPast : .now)
+            consoleSide.move(to: stage.consoleReached ? 1 : 0, at: jump ? .distantPast : .now)
         }
     }
 }
 
-/// Un valore che scorre verso la sua meta in poco più di un secondo.
+/// As wide as the space available and as tall as the scene's pixels need.
+private struct SceneSpace: Layout {
+    let rows: Int
+    let scale: CGFloat
+
+    /// A scene pixel covers a whole number of screen pixels, otherwise its edges would blur.
+    static func unit(width: CGFloat, scale: CGFloat) -> CGFloat {
+        let widest = (width * scale / CGFloat(PixelScene.minimumColumns)).rounded(.down)
+        return max(1, min((Pixel.size * scale).rounded(), widest)) / scale
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? CGFloat(PixelScene.minimumColumns) * Pixel.size
+        return CGSize(width: width, height: CGFloat(rows) * Self.unit(width: width, scale: scale))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.forEach { $0.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
+    }
+}
+
+/// A value that slides to its target in little more than a second.
 private struct Slide {
     private static let duration = 1.1
-    private var origin = 0.0
-    private(set) var target = 0.0
+    private var origin: Float = 0
+    private(set) var target: Float = 0
     private var since = Date.distantPast
 
-    func value(at now: Date) -> Double {
-        let share = min(max(now.timeIntervalSince(since) / Self.duration, 0), 1)
+    func value(at now: Date) -> Float {
+        let share = Float(min(max(now.timeIntervalSince(since) / Self.duration, 0), 1))
         return origin + (target - origin) * share
     }
 
-    mutating func move(to target: Double) {
+    mutating func move(to target: Float, at start: Date) {
         guard target != self.target else { return }
-        let now = Date.now
-        origin = value(at: now)
+        origin = value(at: start)
         self.target = target
-        since = now
+        since = start
     }
 }
 
@@ -71,10 +110,6 @@ private enum Ink {
     static let star: UInt32 = 0xDBE7F3
     static let moon: UInt32 = 0xE9EEF3
     static let crater: UInt32 = 0xC3CDD8
-    static let titleLight: UInt32 = 0xF4F7FA
-    static let titleLightSide: UInt32 = 0x8093AB
-    static let titleWarm: UInt32 = 0xFFB36B
-    static let titleWarmSide: UInt32 = 0xA9612B
     static let stone: [UInt32] = [0x39465A, 0x334053, 0x3F4D62, 0x2E3A4C]
     static let stoneTop: UInt32 = 0x4C5B72
     static let grass: UInt32 = 0x4FAE8B
@@ -95,10 +130,10 @@ private enum Ink {
     static let packetCore: UInt32 = 0xFFF6E8
 }
 
-/// Tutte le misure sono in pixel della scena; `cx` è la colonna del telefono, `deck` il piano del ponte.
+/// All sizes are in scene pixels; `cx` is the phone's column, `deck` the bridge's floor.
 @MainActor
 final class PixelScene {
-    static let minimumColumns = 96
+    nonisolated static let minimumColumns = 96
     private static let block = 5
     private static let planks = 4
     private static let pier = 5
@@ -109,44 +144,43 @@ final class PixelScene {
     private static let hop = [0, 0, 1, 2, 2, 1]
     private static let bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 
-    private struct Star { let x, y, phase: Int; let glow: Double }
+    private struct Star { let x, y, phase: Int; let glow: Float }
     private struct Ripple { let x, y, width, phase: Int }
 
     let columns: Int
     let rows: Int
-    private let skyInset: Int
+    private let frame: SceneFrame
     private let cx: Int
-    private let title: Int
     private let deck: Int
     private let bedrock: Int
-    private var random = FixedRandom(seed: 11)
+    private var random = SceneRandom(seed: 7)
     private var stars: [Star] = []
     private var ripples: [Ripple] = []
     private var backdrop: PixelBuffer
 
-    private static var last: PixelScene?
+    private static var drawn: [PixelScene] = []
 
-    /// Il fondale si ridisegna solo quando cambiano le misure.
-    static func cached(columns: Int, skyInset: Int) -> PixelScene {
-        if let last, last.columns == columns, last.skyInset == skyInset { return last }
-        let scene = PixelScene(columns: columns, skyInset: skyInset)
-        last = scene
+    static func rows(_ frame: SceneFrame) -> Int { frame.sky + 4 * block + frame.rock }
+
+    /// The backdrop is only redrawn when the size changes.
+    static func cached(columns: Int, _ frame: SceneFrame) -> PixelScene {
+        if let scene = drawn.first(where: { $0.columns == columns && $0.frame == frame }) { return scene }
+        let scene = PixelScene(columns: columns, frame)
+        drawn = drawn.suffix(3) + [scene]
         return scene
     }
 
-    private init(columns: Int, skyInset: Int) {
+    private init(columns: Int, _ frame: SceneFrame) {
         self.columns = columns
-        self.skyInset = skyInset
+        self.frame = frame
         cx = columns / 2
-        title = skyInset + 5
-        deck = title + 40
+        deck = frame.sky
         bedrock = deck + 4 * Self.block
-        rows = bedrock + 2 * Self.block
+        rows = Self.rows(frame)
         backdrop = PixelBuffer(width: columns, height: rows)
         scatter()
         sky()
         moon()
-        wordmark()
         backdrop.rect(0, bedrock - Self.waterRows, columns, Self.waterRows, Ink.water)
         land()
         ground()
@@ -154,7 +188,7 @@ final class PixelScene {
         server()
     }
 
-    func render(stage: Stage, serverSide: Double, consoleSide: Double, tick: Int) -> CGImage? {
+    func render(stage: Stage, serverSide: Float, consoleSide: Float, tick: Int) -> CGImage? {
         var view = backdrop
         for star in stars {
             let twinkle = (tick / 4 + star.phase) % 32 < 2
@@ -162,7 +196,7 @@ final class PixelScene {
         }
         drawRipples(&view, tick)
         drawLights(&view, stage, tick)
-        // Le assi partono dal telefono verso il server e dalla console verso il telefono.
+        // The planks go from the phone to the server and from the console to the phone.
         for index in 0..<Self.planks {
             drawPlank(&view, x: cx + Self.pier + index * Self.block, index: index, progress: serverSide,
                       next: stage == .contacting, turn: index, tick: tick)
@@ -174,35 +208,28 @@ final class PixelScene {
         return view.image()
     }
 
-    // MARK: Fondale
+    // MARK: Backdrop
 
     private func scatter() {
         for _ in 0..<(columns / 2) {
-            let star = Star(
-                x: Int.random(in: 0..<columns, using: &random), y: Int.random(in: 0..<(deck - 14), using: &random),
-                phase: Int.random(in: 0..<64, using: &random), glow: 0.3 + 0.2 * Double(Int.random(in: 0..<3, using: &random))
-            )
-            let behindTitle = (title - 2...title + 9).contains(star.y) && (cx - 42...cx + 42).contains(star.x)
-            let behindMoon = (title + 11...title + 22).contains(star.y) && (cx - 27...cx - 15).contains(star.x)
+            let star = Star(x: random.int(columns), y: random.int(deck - 14), phase: random.int(64), glow: 0.3 + 0.2 * Float(random.int(3)))
+            let behindMoon = (frame.moon - 2...frame.moon + 9).contains(star.y) && (cx - 27...cx - 15).contains(star.x)
             let behindThings = star.y >= deck - 23 && ((cx - 8...cx + 8).contains(star.x) || star.y >= deck - 17)
-            if !behindTitle && !behindMoon && !behindThings { stars.append(star) }
+            if !behindMoon && !behindThings { stars.append(star) }
         }
         for _ in 0..<8 {
-            ripples.append(Ripple(
-                x: Int.random(in: 0..<18, using: &random), y: bedrock - 1 - Int.random(in: 0..<5, using: &random),
-                width: Int.random(in: 3..<8, using: &random), phase: Int.random(in: 0..<40, using: &random)
-            ))
+            ripples.append(Ripple(x: random.int(18), y: bedrock - 1 - random.int(5), width: 3 + random.int(5), phase: random.int(40)))
         }
     }
 
     private func sky() {
         let horizon = bedrock - Self.waterRows
         for y in 0..<horizon {
-            // Fasce di colore con retino, come nei vecchi videogiochi.
-            let level = Double(y * Self.skyBands) / Double(horizon)
+            // Bands of color with dithering, as in old video games.
+            let level = Float(y * Self.skyBands) / Float(horizon)
             for x in 0..<columns {
-                let step = level - level.rounded(.down) > Double(Self.bayer[y % 4][x % 4]) / 16 ? 1.0 : 0
-                let t = (level.rounded(.down) + step) / Double(Self.skyBands)
+                let step = level - level.rounded(.down) > Float(Self.bayer[y % 4][x % 4]) / 16 ? Float(1) : 0
+                let t = (level.rounded(.down) + step) / Float(Self.skyBands)
                 let color = t < 0.62 ? mix(Ink.sky[0], Ink.sky[1], t / 0.62) : mix(Ink.sky[1], Ink.sky[2], min((t - 0.62) / 0.38, 1))
                 backdrop.dot(x, y, color)
             }
@@ -210,7 +237,7 @@ final class PixelScene {
     }
 
     private func moon() {
-        let x = cx - 24, y = title + 13
+        let x = cx - 24, y = frame.moon
         backdrop.rect(x - 1, y - 1, 9, 9, Ink.moon, opacity: 0.08)
         backdrop.rect(x, y, 7, 7, Ink.moon)
         backdrop.rect(x + 1, y + 1, 2, 2, Ink.crater)
@@ -218,25 +245,13 @@ final class PixelScene {
         backdrop.dot(x + 2, y + 5, Ink.crater)
     }
 
-    private func wordmark() {
-        let text = Array("BEDROCKBRIDGE")
-        let start = cx - (text.count * 6 - 1) / 2
-        for (index, letter) in text.enumerated() {
-            guard let rows = Glyphs.letters[letter] else { continue }
-            let warm = index >= 7
-            // Ogni lettera ha uno spessore sotto, come i pulsanti.
-            backdrop.glyph(start + index * 6, title + 1, rows, warm ? Ink.titleWarmSide : Ink.titleLightSide)
-            backdrop.glyph(start + index * 6, title, rows, warm ? Ink.titleWarm : Ink.titleLight)
-        }
-    }
-
     private func place(_ x: Int, _ y: Int, grass: Bool = false) {
         let size = Self.block
-        backdrop.rect(x, y, size, size, grass ? Ink.grass : Ink.stone.randomElement(using: &random)!)
+        backdrop.rect(x, y, size, size, grass ? Ink.grass : random.pick(Ink.stone))
         backdrop.rect(x, y, size, 1, grass ? Ink.grassTop : Ink.stoneTop)
         if grass {
             backdrop.rect(x, y + 3, size, 2, Ink.stone[0])
-            backdrop.dot(x + Int.random(in: 0..<size, using: &random), y + 3, Ink.grass)
+            backdrop.dot(x + random.int(size), y + 3, Ink.grass)
         }
     }
 
@@ -249,19 +264,19 @@ final class PixelScene {
             place(cx - pier, y)
             place(cx - pier + size, y)
         }
-        // Le spalle dell'arco.
+        // The shoulders of the arch.
         place(cx - bank, deck + size)
         place(cx + bank - size, deck + size)
         backdrop.rect(cx - pier, deck, 2 * pier, 1, Ink.stone[2])
     }
 
     private func ground() {
-        for y in 0..<(2 * Self.block) {
+        for y in 0..<frame.rock {
             var x = 0
             while x < columns {
-                let run = Int.random(in: 1...3, using: &random)
-                let fades = Double.random(in: 0..<1, using: &random) < Double(y - 2) / Double(2 * Self.block - 3)
-                backdrop.rect(x, bedrock + y, run, 1, fades ? Ink.floor : Ink.bedrock.randomElement(using: &random)!)
+                let run = 1 + random.int(3)
+                let fades = frame != .card && random.share() < Float(y - 1) / Float(frame.rock - 2)
+                backdrop.rect(x, bedrock + y, run, 1, fades ? Ink.floor : random.pick(Ink.bedrock))
                 x += run
             }
         }
@@ -285,7 +300,7 @@ final class PixelScene {
         }
     }
 
-    // MARK: Ciò che si muove
+    // MARK: What moves
 
     private func drawRipples(_ view: inout PixelBuffer, _ tick: Int) {
         let span = Self.bank - Self.pier
@@ -312,10 +327,10 @@ final class PixelScene {
         }
     }
 
-    /// Un'asse che cade al suo posto quando `progress` raggiunge il suo turno; prima se ne vede la traccia.
-    private func drawPlank(_ view: inout PixelBuffer, x: Int, index: Int, progress: Double, next: Bool, turn: Int, tick: Int) {
+    /// A plank that drops into place when `progress` reaches its turn; before that its outline shows.
+    private func drawPlank(_ view: inout PixelBuffer, x: Int, index: Int, progress: Float, next: Bool, turn: Int, tick: Int) {
         let size = Self.block
-        let share = min(max(progress * Double(Self.planks) - Double(turn), 0), 1)
+        let share = min(max(progress * Float(Self.planks) - Float(turn), 0), 1)
         if share <= 0 {
             let wave = Self.planks + 2
             let lit = next && ((tick / 3 - turn) % wave + wave) % wave == 0

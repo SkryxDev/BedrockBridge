@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// Una tela in cui un'unità è un pixel del disegno, da ingrandire senza sfumature. I colori sono 0xRRGGBB.
+/// A canvas where one unit is one pixel of the drawing, to be enlarged without smoothing. Colors are 0xRRGGBB.
 struct PixelBuffer {
     let width: Int
     let height: Int
@@ -13,8 +13,8 @@ struct PixelBuffer {
         pixels = Array(repeating: 0, count: width * height)
     }
 
-    /// Con `opacity` sotto 1 il colore si mescola a ciò che c'è già.
-    mutating func rect(_ x: Int, _ y: Int, _ w: Int, _ h: Int, _ color: UInt32, opacity: Double = 1) {
+    /// With `opacity` below 1 the color blends with what is already there.
+    mutating func rect(_ x: Int, _ y: Int, _ w: Int, _ h: Int, _ color: UInt32, opacity: Float = 1) {
         let columns = max(x, 0)..<max(min(x + w, width), max(x, 0))
         for row in max(y, 0)..<max(min(y + h, height), max(y, 0)) {
             for column in columns {
@@ -24,11 +24,11 @@ struct PixelBuffer {
         }
     }
 
-    mutating func dot(_ x: Int, _ y: Int, _ color: UInt32, opacity: Double = 1) {
+    mutating func dot(_ x: Int, _ y: Int, _ color: UInt32, opacity: Float = 1) {
         rect(x, y, 1, 1, color, opacity: opacity)
     }
 
-    /// Disegna un motivo a righe di testo: ogni `#` è un pixel.
+    /// Draws a pattern made of text rows: every `#` is a pixel.
     mutating func glyph(_ x: Int, _ y: Int, _ rows: [String], _ color: UInt32) {
         for (row, line) in rows.enumerated() {
             for (column, mark) in line.enumerated() where mark == "#" { dot(x + column, y + row, color) }
@@ -48,32 +48,59 @@ struct PixelBuffer {
     }
 }
 
-func mix(_ from: UInt32, _ to: UInt32, _ amount: Double) -> UInt32 {
+func mix(_ from: UInt32, _ to: UInt32, _ amount: Float) -> UInt32 {
     func channel(_ shift: UInt32) -> UInt32 {
-        let a = Double(from >> shift & 0xFF)
-        let b = Double(to >> shift & 0xFF)
+        let a = Float(from >> shift & 0xFF)
+        let b = Float(to >> shift & 0xFF)
         return UInt32(a + (b - a) * amount) << shift
     }
     return channel(16) | channel(8) | channel(0)
 }
 
-/// Sempre gli stessi numeri: stelle e pietre non devono cambiare posto a ogni apertura.
-struct FixedRandom: RandomNumberGenerator {
-    private var state: UInt64
+/// Kotlin's generator: stars and stones fall in the same places as in the Android app.
+struct SceneRandom {
+    private var x: Int32, y: Int32, z: Int32 = 0, w: Int32 = 0, v: Int32, addend: Int32
 
-    init(seed: UInt64) { state = seed }
-
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var z = state
-        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-        return z ^ (z >> 31)
+    init(seed: Int32) {
+        x = seed
+        y = seed >> 31
+        v = ~seed
+        addend = (seed << 10) ^ Int32(bitPattern: UInt32(bitPattern: seed >> 31) >> 4)
+        for _ in 0..<64 { _ = next() }
     }
+
+    private mutating func next() -> UInt32 {
+        var t = x ^ Int32(bitPattern: UInt32(bitPattern: x) >> 2)
+        x = y
+        y = z
+        z = w
+        w = v
+        t = (t ^ (t << 1)) ^ v ^ (v << 4)
+        v = t
+        addend &+= 362_437
+        return UInt32(bitPattern: t &+ addend)
+    }
+
+    mutating func int(_ limit: Int) -> Int {
+        let limit = Int32(limit)
+        if limit & -limit == limit {
+            let bits = 31 - limit.leadingZeroBitCount
+            return bits == 0 ? { _ = next(); return 0 }() : Int(next() >> UInt32(32 - bits))
+        }
+        while true {
+            let bits = Int32(next() >> 1), value = bits % limit
+            if bits &- value &+ (limit - 1) >= 0 { return Int(value) }
+        }
+    }
+
+    mutating func share() -> Float { Float(next() >> 8) / Float(1 << 24) }
+
+    mutating func pick(_ colors: [UInt32]) -> UInt32 { colors[int(colors.count)] }
 }
 
-/// Le lettere di «BedrockBridge», le stesse del banner.
+/// Patterns made of text rows: every `#` is a pixel.
 enum Glyphs {
+    /// The letters of “BedrockBridge”, the same as the banner's.
     static let letters: [Character: [String]] = [
         "B": ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
         "E": ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
@@ -86,5 +113,8 @@ enum Glyphs {
         "G": [".####", "#....", "#....", "#.###", "#...#", "#...#", ".####"],
     ]
 
+    static let server = ["#########", "#......##", "#########", ".........", "#########", "#......##", "#########"]
+    static let console = ["###########", "#.........#", "#.####..#.#", "#.........#", "###########"]
+    static let pad = ["..#.....#..", ".#########.", "###.###.###", "##...##.###", "###.###.###", "####...####", "##.......##"]
     static let check = ["......#", ".....##", "#...##.", "##.##..", ".###...", "..#...."]
 }
