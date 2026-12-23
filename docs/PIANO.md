@@ -16,6 +16,7 @@ poi costruire le app**.
 | iOS | Swift con SwiftUI |
 | Collegamento Rust con Kotlin e Swift | UniFFI, che genera il codice per entrambi |
 | RakNet | Non supportato: dalla 26.60 nessun client lo usa |
+| Esperienza | Come BedrockTogether: indirizzo, Avvia, entri. Niente DNS, domini o configurazioni per chi la usa |
 
 ## Fase 0 · Prova sul campo
 
@@ -25,7 +26,8 @@ Un programma Rust da terminale, lanciato dal Mac sulla stessa rete della Xbox. Q
 2. **Il Transfer funziona** verso un server con HTTPS?
 3. **L'iPhone ha una possibilità?** Il programma ignora i broadcast e scrive direttamente all'indirizzo della Xbox. Se
    il server compare lo stesso, la stessa tecnica può funzionare su iPhone.
-4. **Il gateway regge?** Un piccolo inoltro HTTPS davanti a un server che parla solo HTTP.
+4. **Come si entra in un server senza HTTPS?** Si prova un servizio di collegamento davanti a un server che parla solo
+   HTTP.
 
 *Finita quando* le quattro risposte sono scritte in [PROTOCOLLO.md](PROTOCOLLO.md). Se la 1 o la 2 falliscono, il piano
 va rivisto prima di proseguire.
@@ -56,14 +58,12 @@ Stesse schermate in SwiftUI, sviluppate sul simulatore. Quanto funzionerà su un
 
 *Finita quando* le schermate sono complete sul simulatore e il comportamento su iPhone è verificato e documentato.
 
-## Fase 4 · Gateway e Ponte
+## Fase 4 · Server senza HTTPS
 
-- **Gateway:** dà un indirizzo HTTPS valido a un server che non lo ha. Inoltra solo la segnalazione, senza toccarla;
-  la partita resta diretta tra console e server. Serve un nome di dominio, anche gratuito.
-- **Ponte:** tutto il traffico passa dal telefono. Funziona solo con i server che non pretendono l'identità del
-  giocatore; per gli altri bisognerebbe accedere con un account Microsoft dall'app, scelta da discutere a parte.
+Rendere automatico ciò che la prova 4 avrà dimostrato: l'app verifica il server e, se manca HTTPS, usa il servizio di
+collegamento senza chiedere nulla.
 
-*Finita quando* l'app sceglie da sola la modalità giusta, oppure spiega perché un server non è raggiungibile.
+*Finita quando* basta l'indirizzo per entrare in un server che parla solo HTTP, oppure l'app spiega perché non si può.
 
 ## Fase 5 · Rifinitura e apertura
 
@@ -75,14 +75,32 @@ rendere pubblica la repo.
 | Rischio | Peso | Come lo affrontiamo |
 |---|---|---|
 | iPhone non riceve i broadcast | Alto | Prova 3 della fase 0; in alternativa Android o Mac |
-| Xbox pretende HTTPS | Alto | Certificato sui nostri server; gateway per gli altri |
+| Xbox pretende HTTPS | Alto | Servizio di collegamento, da dimostrare nella fase 0 |
 | Un aggiornamento di Minecraft rompe tutto | Medio | Protocollo isolato nel core, test su pacchetti registrati, controllo delle [note Mojang](https://github.com/Mojang/bedrock-protocol-docs) |
 | La libreria `nethernet` è giovane | Medio | Versione bloccata; correzioni nostre proposte al progetto originale |
-| Il Ponte viene respinto dai server con autenticazione | Medio | È l'ultima scelta, non la base del progetto |
+
+## Server senza HTTPS
+
+Dopo il trasferimento la Xbox 26.70 chiama il server in HTTPS e pretende un certificato valido, che i server privati di
+solito non hanno. BedrockTogether chiede comunque solo indirizzo e porta, e la sua [informativa][bt-privacy] cita un
+servizio di segnalazione ospitato su Cloudflare che vede l'indirizzo del server. Ne deduciamo che faccia così:
+
+```text
+Xbox ──HTTPS──▶ servizio di collegamento ──HTTP──▶ server      solo i dati per connettersi
+Xbox ◀════════════════ WebRTC ═══════════════▶ server          la partita, diretta
+```
+
+L'idea regge sulla carta perché l'identità del giocatore è legata al suo certificato DTLS, non a chi trasporta il
+messaggio: il servizio lo consegna intatto. Un servizio del genere può stare su un indirizzo gratuito già dotato di
+HTTPS, quindi nemmeno a noi serve un dominio.
+
+**Perché non un ponte sul telefono.** Far passare tutta la partita dal telefono sembrava l'alternativa naturale, ma chi
+entra dalla LAN non presenta la propria identità, e i server con l'autenticazione attiva lo respingono.
 
 ## iPhone senza account a pagamento
 
-**Installare l'app a mano funziona.** Con un account Apple gratuito valgono i [limiti ufficiali][apple-free]: il
+**Installare l'app a mano funziona.** Con un account Apple gratuito valgono i [limiti ufficiali][bt-privacy]: https://bedrocktogether.net/privacy/
+[apple-free]: il
 profilo scade dopo 7 giorni e l'app va reinstallata, con al massimo 3 app per dispositivo.
 
 **Il problema è la rete.** La console cerca le partite con un broadcast, e su iOS per riceverlo serve il permesso
@@ -108,7 +126,6 @@ distribuisce a pochi amici esiste un profilo gratuito fino a 20 dispositivi.
 
 - [ ] Una Xbox aggiornata, sulla stessa rete del Mac
 - [ ] Un server di prova: Geyser può girare sul Mac stesso
-- [ ] Un nome di dominio per il certificato HTTPS, anche un sottodominio gratuito
 - [ ] Android Studio con l'SDK, dalla fase 2 (sul Mac non risulta installato)
 
 [apple-free]: https://developer.apple.com/support/compare-memberships/

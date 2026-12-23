@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="#come-funziona">Come funziona</a> ·
-  <a href="#le-tre-modalità">Modalità</a> ·
+  <a href="#cosa-serve">Cosa serve</a> ·
   <a href="#architettura">Architettura</a> ·
   <a href="#tabella-di-marcia">Tabella di marcia</a> ·
   <a href="docs/PIANO.md">Piano</a> ·
@@ -64,16 +64,17 @@ sequenceDiagram
 La console entra per un istante in un mondo vuoto creato dal telefono, che la trasferisce subito al server vero.
 L'accesso avviene direttamente tra console e server: l'app non vede né chiede la password o l'account.
 
-## Le tre modalità
+## Cosa serve
 
-| Modalità | Quando serve | Il telefono durante la partita |
-|---|---|---|
-| **Diretta** | Il server accetta HTTPS | Libero |
-| **Gateway** | Il server parla solo HTTP e la console pretende HTTPS | Libero |
-| **Ponte** | Le altre due non bastano | Deve restare acceso, con l'app aperta |
+Un indirizzo e una porta. Nient'altro: niente DNS da cambiare, niente domini, niente impostazioni sulla console.
 
-L'app proverà a scegliere da sola la più semplice che funziona. *Diretta* segue una strada già collaudata da altri
-progetti; *Gateway* e *Ponte* sono da dimostrare, e il [piano](docs/PIANO.md) dice come.
+1. Scrivi l'indirizzo del server e premi **Avvia**.
+2. Sulla console apri la lista delle partite LAN ed entra.
+3. Quando sei nel server puoi chiudere l'app.
+
+Dalla 26.70 la Xbox accetta solo server raggiungibili in **HTTPS**, e molti non lo sono. Per questi l'app userà un
+piccolo servizio di collegamento, che passa alla console i dati per connettersi e poi si toglie di mezzo. La partita
+non ci passa mai. È la parte ancora da dimostrare: il [piano](docs/PIANO.md#server-senza-https) dice come.
 
 ## Architettura
 
@@ -91,19 +92,20 @@ flowchart TB
         D["Scoperta LAN"]
         N["Sessione NetherNet"]
         H["Handshake e Transfer"]
-        G["Gateway e Ponte"]
         P["Stato dei server"]
     end
     A --> F
     I --> F
     F --> CORE
     C --> CORE
+    R["Servizio di collegamento<br/>(solo server senza HTTPS)"]
+    CORE -.-> R
 ```
 
 ```text
 BedrockBridge/
 ├── crates/
-│   ├── bridge-core/   rete, protocollo, modalità
+│   ├── bridge-core/   rete e protocollo
 │   ├── bridge-ffi/    ponte verso Kotlin e Swift
 │   └── bridge-cli/    la stessa logica da terminale
 ├── android/           app Jetpack Compose
@@ -115,7 +117,7 @@ BedrockBridge/
 
 | | Obiettivo | Note |
 |---|---|---|
-| **Xbox** | Prima console supportata | Con la 26.70 serve HTTPS sul server o il gateway |
+| **Xbox** | Prima console supportata | Con la 26.70 serve HTTPS, del server o del servizio di collegamento |
 | **PlayStation, Switch** | Dopo Xbox | Stesso meccanismo LAN, da provare su console vere |
 | **Android** | Telefono di riferimento | Distribuito come APK |
 | **iPhone** | Da confermare | Senza account Apple a pagamento iOS non riceve i broadcast della console: [dettagli](docs/PIANO.md#iphone-senza-account-a-pagamento) |
@@ -130,7 +132,7 @@ Server: Bedrock Dedicated Server e Geyser con NetherNet attivo. I Realms non son
 - [ ] **1 · Core Rust** con test automatici
 - [ ] **2 · App Android**, prima versione usabile
 - [ ] **3 · App iOS**
-- [ ] **4 · Gateway e Ponte**
+- [ ] **4 · Server senza HTTPS**
 - [ ] **5 · Rifinitura e apertura del codice**
 
 Cosa contiene ogni fase e quando si può dire finita: [docs/PIANO.md](docs/PIANO.md).
@@ -138,8 +140,8 @@ Cosa contiene ogni fase e quando si può dire finita: [docs/PIANO.md](docs/PIANO
 ## Privacy
 
 Nessun account, nessuna statistica, nessun servizio pubblicitario. L'elenco dei server resta sul telefono e l'app
-parla solo con la tua rete locale e con i server che aggiungi tu. Se una modalità avrà bisogno di altro, sarà
-spenta di default e spiegata prima di attivarla.
+parla solo con la tua rete locale e con i server che aggiungi tu. L'unica eccezione prevista è il servizio di
+collegamento, usato solo per i server senza HTTPS: vede l'indirizzo del server, non la partita.
 
 ## Ringraziamenti
 
