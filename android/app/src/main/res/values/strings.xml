@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BedrockBridge</string>
+    <string name="address_label">Indirizzo del server</string>
+    <string name="address_hint">play.esempio.it:19132</string>
+    <string name="address_support">Se non scrivi la porta uso 19132.</string>
+    <string name="start">Avvia</string>
+    <string name="stop">Ferma</string>
+
+    <string name="step_server">Server raggiungibile</string>
+    <string name="step_server_wait">Contatto il server…</string>
+    <string name="step_server_detail">%1$s · %2$s · %3$d/%4$d giocatori</string>
+    <string name="step_console">Console trovata</string>
+    <string name="step_console_wait">In attesa della console</string>
+    <string name="step_console_hint">Sulla console apri Minecraft e vai alla lista delle partite LAN. Deve essere sullo stesso Wi‑Fi del telefono.</string>
+    <string name="step_join">Ingresso della console</string>
+    <string name="step_join_wait">Scegli il server dalla lista</string>
+    <string name="step_joining">La console sta entrando…</string>
+    <string name="step_transfer">Console mandata al server</string>
+    <string name="step_transfer_hint">Se sei nel server puoi chiudere l\'app. Se invece la console mostra un errore, copia il registro qui sotto e mandalo a chi ti ha dato l\'app.</string>
+    <string name="insecure_title">Il server non usa HTTPS</string>
+    <string name="insecure_body">Dalla versione 26.70 la Xbox può rifiutare questi server. Prova lo stesso: il risultato ci serve.</string>
+
+    <string name="network_none">Il telefono non è collegato a un Wi‑Fi. Collegalo alla stessa rete della console.</string>
+    <string name="network_vpn">Hai una VPN attiva: può impedire alla console di trovare il telefono. Se non compare nulla, spegnila.</string>
+    <string name="permission_denied">Senza il permesso per la rete locale la console non può trovare il telefono. Puoi concederlo dalle impostazioni dell\'app.</string>
+    <string name="open_settings">Apri le impostazioni</string>
+
+    <string name="log_title">Registro</string>
+    <string name="log_empty">Qui compare ciò che succede, utile se qualcosa non va.</string>
+    <string name="log_privacy">Contiene l\'indirizzo del server e gli indirizzi della tua rete di casa. Nessuna password.</string>
+    <string name="log_copy">Copia</string>
+    <string name="log_share">Condividi</string>
+    <string name="log_copied">Registro copiato</string>
+
+    <string name="channel_name">Annuncio in corso</string>
+    <string name="notification_title">Il server è visibile in LAN</string>
+    <string name="notification_text">%1$s</string>
+</resources>

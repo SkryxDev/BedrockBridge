@@ -1,0 +1,82 @@
+package dev.skryx.bedrockbridge
+
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import uniffi.bridge_ffi.BridgeEvent
+import uniffi.bridge_ffi.ServerInfo
+
+data class BridgeUiState(
+    val running: Boolean = false,
+    val server: ServerInfo? = null,
+    val console: String? = null,
+    val joining: Boolean = false,
+    val transferred: Boolean = false,
+    val error: String? = null,
+)
+
+/** Stato condiviso tra il servizio, che lo aggiorna, e la schermata, che lo mostra. */
+object BridgeState {
+    private const val MAX_LOG_LINES = 600
+    private val clock = DateTimeFormatter.ofPattern("HH:mm:ss.SSS")
+
+    private val _ui = MutableStateFlow(BridgeUiState())
+    val ui: StateFlow<BridgeUiState> = _ui.asStateFlow()
+
+    private val _log = MutableStateFlow<List<String>>(emptyList())
+    val log: StateFlow<List<String>> = _log.asStateFlow()
+
+    fun started(header: List<String>) {
+        _log.value = emptyList()
+        header.forEach(::log)
+        _ui.value = BridgeUiState(running = true)
+    }
+
+    fun stopped() {
+        if (_ui.value.running) log("Fermato")
+        _ui.update { it.copy(running = false, joining = false) }
+    }
+
+    fun failed(message: String) {
+        log("Errore: $message")
+        _ui.value = BridgeUiState(error = message)
+    }
+
+    fun log(line: String) {
+        val stamped = "${LocalTime.now().format(clock)}  $line"
+        _log.update { (it + stamped).takeLast(MAX_LOG_LINES) }
+    }
+
+    fun on(event: BridgeEvent) {
+        when (event) {
+            is BridgeEvent.ServerOnline -> {
+                val info = event.info
+                log("${event.server}: «${info.name}» ${info.version}, ${info.players}/${info.maxPlayers}, HTTPS ${if (info.secure) "sì" else "no"}")
+                _ui.update { it.copy(server = info, error = null) }
+            }
+            is BridgeEvent.ServerOffline -> {
+                log("${event.server}: ${event.message}")
+                _ui.update { it.copy(server = null, error = event.message) }
+            }
+            is BridgeEvent.ConsoleFound -> {
+                log("Console trovata: ${event.address}")
+                _ui.update { it.copy(console = event.address) }
+            }
+            is BridgeEvent.Joining -> {
+                log("${event.console} sta entrando")
+                _ui.update { it.copy(console = event.console, joining = true, transferred = false, error = null) }
+            }
+            is BridgeEvent.Transferred -> {
+                log("${event.console} trasferita a ${event.server}")
+                _ui.update { it.copy(joining = false, transferred = true) }
+            }
+            is BridgeEvent.JoinFailed -> {
+                log("${event.console} non è entrata: ${event.message}")
+                _ui.update { it.copy(joining = false, error = event.message) }
+            }
+        }
+    }
+}
