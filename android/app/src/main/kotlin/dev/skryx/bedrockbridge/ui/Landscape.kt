@@ -28,9 +28,9 @@ import kotlin.math.ceil
 import uniffi.bridge_ffi.Scenery
 import uniffi.bridge_ffi.renderScenery
 
-val LocalPhotos = staticCompositionLocalOf<Photos> { error("mancano le foto") }
+val LocalPhotos = staticCompositionLocalOf<Photos> { error("photos are missing") }
 
-/** Un server spento perde colore e luce. */
+/** An offline server loses color and light. */
 private val Asleep = ColorFilter.colorMatrix(
     ColorMatrix().apply {
         setToSaturation(0.15f)
@@ -38,7 +38,7 @@ private val Asleep = ColorFilter.colorMatrix(
     },
 )
 
-/** Lo sfondo di un server: la foto scelta, se c'è, altrimenti il suo paesaggio. */
+/** A server's background: the chosen photo, if there is one, otherwise its landscape. */
 @Composable
 fun Landscape(
     scenery: Scenery,
@@ -59,7 +59,7 @@ fun Landscape(
                     onDrawBehind {
                         drawImage(
                             picture,
-                            // Se avanza mezzo pixel resta fuori metà per parte; il terreno resta intero.
+                            // If half a pixel is left over, half stays out on each side; the ground stays whole.
                             dstOffset = IntOffset(
                                 ((size.width - columns * unit) / 2).toInt(), (size.height - rows * unit).toInt(),
                             ),

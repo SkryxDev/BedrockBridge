@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.skryx.bedrockbridge.R
 
-/** I colori del banner, visti di notte. */
+/** The banner's colors, seen at night. */
 object Night {
     val bedrock = Color(0xFF10151F)
     val slot = Color(0xFF090D14)
@@ -57,7 +57,7 @@ private val JetBrainsMono = FontFamily(
     Font(R.font.jetbrains_mono_extrabold, FontWeight.ExtraBold),
 )
 
-/** Il font è largo: le righe si stringono un po' tra una lettera e l'altra. */
+/** The font is wide: letters sit a little closer together. */
 private fun mono(size: Double, line: Int, weight: FontWeight = FontWeight.Normal, spacing: TextUnit = (-0.02).em) =
     TextStyle(fontFamily = JetBrainsMono, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp, letterSpacing = spacing)
 
@@ -75,7 +75,7 @@ private val Type = Typography(
     labelSmall = mono(12.0, 17, FontWeight.SemiBold),
 )
 
-/** Falso quando chi usa l'app ha spento le animazioni dalle impostazioni. */
+/** False when the user has turned animations off in the settings. */
 val LocalAnimations = staticCompositionLocalOf { true }
 
 @Composable

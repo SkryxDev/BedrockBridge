@@ -35,8 +35,9 @@ import uniffi.bridge_ffi.BridgeEvent
 import uniffi.bridge_ffi.BridgeException
 import uniffi.bridge_ffi.BridgeListener
 import uniffi.bridge_ffi.coreVersion
+import uniffi.bridge_ffi.setLanguage
 
-/** Tiene vivo l'host mentre l'utente guarda la console e non il telefono. */
+/** Keeps the host alive while the user looks at the console and not at the phone. */
 class BridgeService : Service() {
     private var bridge: Bridge? = null
     private var multicastLock: WifiManager.MulticastLock? = null
@@ -45,6 +46,7 @@ class BridgeService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        setLanguage(getString(R.string.core_language))
         watching.launch {
             BridgeState.ui.map { it.stage }.distinctUntilChanged().collectLatest(::reached)
         }
@@ -62,7 +64,7 @@ class BridgeService : Service() {
             this,
             NOTIFICATION_ID,
             notification(address),
-            // Prima di Android 10 il tipo non esisteva e questo valore viene ignorato.
+            // Before Android 10 the type did not exist and this value is ignored.
             @SuppressLint("InlinedApi") ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
         )
         inTurn { start(address) }
@@ -80,14 +82,14 @@ class BridgeService : Service() {
         acquireLocks()
         try {
             bridge = Bridge.start(listOf(address), sweep = false, Listener)
-            BridgeState.log("In ascolto per $address")
+            BridgeState.log("Listening for $address")
         } catch (error: BridgeException) {
             BridgeState.failed(error.message.orEmpty())
             stopSelf()
         }
     }
 
-    /** Chi sta guardando la televisione sente i passaggi nella mano. */
+    /** Whoever is watching the television feels the steps in their hand. */
     private suspend fun reached(stage: Stage) {
         val settings = AppSettings(AppSettings.preferences(this))
         val pattern = when (stage) {
@@ -100,7 +102,7 @@ class BridgeService : Service() {
         }
         if (stage == Stage.Transferred && settings.stopsByItself) {
             delay(STOP_AFTER_MS)
-            BridgeState.log("Fermata da sola")
+            BridgeState.log("Stopped by itself")
             stopSelf()
         }
     }
@@ -165,8 +167,8 @@ class BridgeService : Service() {
         private val turn = Mutex()
 
         /**
-         * Avvii e arresti lavorano fuori dal thread dell'interfaccia e uno alla volta, nell'ordine in
-         * cui arrivano, anche tra due istanze del servizio: la porta va liberata prima di riaprirla.
+         * Starts and stops work away from the interface's thread and one at a time, in the order they
+         * arrive, even across two instances of the service: the port must be freed before reopening it.
          */
         private fun inTurn(work: () -> Unit) {
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -178,7 +180,7 @@ class BridgeService : Service() {
         private const val CHANNEL_ID = "host"
         private const val NOTIFICATION_ID = 1
 
-        /** Dopo un'ora qualcuno se n'è dimenticato: la batteria conta di più. */
+        /** After an hour someone has forgotten about it: the battery matters more. */
         private const val MAX_AWAKE_MS = 60 * 60 * 1000L
         private const val STOP_AFTER_MS = 60 * 1000L
 

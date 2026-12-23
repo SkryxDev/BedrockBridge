@@ -66,7 +66,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.skryx.bedrockbridge.R
 
-/** Un pulsante quadrato con la sola icona. */
+/** A square button with just an icon. */
 @Composable
 fun IconTile(
     icon: ImageVector,
@@ -85,7 +85,7 @@ fun IconTile(
     ) { Icon(icon, null, Modifier.size(size * 0.48f), tint) }
 }
 
-/** L'azione principale di una pagina: ce n'è una sola. */
+/** A page's main action: there is only one. */
 @Composable
 fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     ButtonBox(text, onClick, modifier.fillMaxWidth().heightIn(min = 60.dp), 20.dp, Night.lantern, Night.onLantern, large = true)
@@ -110,7 +110,7 @@ private fun ButtonBox(
     }
 }
 
-/** Un campo di testo con la sua etichetta sopra. */
+/** A text field with its label above. */
 @Composable
 fun Field(
     state: TextFieldState,
@@ -162,7 +162,7 @@ fun Field(
     }
 }
 
-/** Una pagina secondaria: indietro, titolo e contenuto che scorre. */
+/** A secondary page: back, title and scrolling content. */
 @Composable
 fun SubPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize().background(Night.bedrock).verticalScroll(rememberScrollState()), Alignment.TopCenter) {
@@ -175,7 +175,7 @@ fun SubPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.
     }
 }
 
-/** I margini di ogni pagina, senza finire sotto la fotocamera o la barra dei gesti. */
+/** The margins of every page, clear of the camera and the gesture bar. */
 @Composable
 fun Modifier.pageMargins(): Modifier =
     windowInsetsPadding(WindowInsets.safeDrawing).widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 16.dp)
@@ -206,7 +206,7 @@ fun SectionLabel(text: String) {
     )
 }
 
-/** Righe raccolte in un riquadro. */
+/** Rows gathered in a card. */
 @Composable
 fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
@@ -243,7 +243,7 @@ fun GroupRow(
     }
 }
 
-/** Una riga che porta a un'altra pagina, o fuori dall'app se [external]. */
+/** A row that leads to another page, or out of the app if [external]. */
 @Composable
 fun LinkRow(title: String, detail: String?, onClick: () -> Unit, first: Boolean = false, external: Boolean = false) {
     GroupRow(title, detail, Modifier.clickable(role = Role.Button, onClick = onClick), first) {
@@ -270,7 +270,7 @@ fun SwitchRow(title: String, detail: String, checked: Boolean, onChange: (Boolea
     }
 }
 
-/** Un pannello che sale dal basso. Si chiude anche trascinandolo giù o toccando fuori. */
+/** A panel that rises from the bottom. It also closes by dragging it down or tapping outside. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BottomPanel(visible: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
@@ -297,12 +297,12 @@ fun PanelHandle(modifier: Modifier = Modifier) {
     Box(modifier.padding(vertical = 10.dp).size(36.dp, 4.dp).background(Night.textOnPicture.copy(alpha = 0.8f), CircleShape))
 }
 
-/** Il fondo di un pannello, sopra la barra dei gesti. */
+/** The bottom of a panel, above the gesture bar. */
 @Composable
 fun Modifier.panelBottom(): Modifier =
     windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(bottom = 14.dp)
 
-/** I messaggi del core sono frammenti: qui diventano frasi compiute. */
+/** The core's messages are fragments: here they become full sentences. */
 fun sentence(text: String): String {
     val start = text.replaceFirstChar(Char::uppercase)
     return if (start.isEmpty() || start.last() in ".?!") start else "$start."

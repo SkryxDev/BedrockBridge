@@ -20,14 +20,14 @@ android {
         applicationId = "dev.skryx.bedrockbridge"
         minSdk = minimumSdk
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
         ndk { abiFilters += nativeAbis }
     }
 
     buildTypes {
         release {
-            // Per ora l'APK passa di mano tra amici: basta la chiave di debug di questo computer.
+            // For now the APK goes from friend to friend: this computer's debug key is enough.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
@@ -53,7 +53,7 @@ dependencies {
     implementation(libs.jna) { artifact { type = "aar" } }
 }
 
-/** Compila il core Rust per i telefoni. Cargo sa già cosa è cambiato, quindi viene sempre interpellato. */
+/** Compiles the Rust core for phones. Cargo already knows what changed, so it is always asked. */
 abstract class BuildCore : DefaultTask() {
     @get:Inject abstract val exec: ExecOperations
     @get:Internal abstract val repository: DirectoryProperty
@@ -81,7 +81,7 @@ abstract class BuildCore : DefaultTask() {
     }
 }
 
-/** Genera il codice Kotlin che chiama il core. */
+/** Generates the Kotlin code that calls the core. */
 abstract class GenerateBindings : DefaultTask() {
     @get:Inject abstract val exec: ExecOperations
     @get:Internal abstract val repository: DirectoryProperty

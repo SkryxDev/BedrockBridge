@@ -52,7 +52,7 @@ import dev.skryx.bedrockbridge.SavedServer
 import dev.skryx.bedrockbridge.ServerCheck
 import dev.skryx.bedrockbridge.Stage
 
-/** Ciò che si può fare dalla lista. */
+/** What can be done from the list. */
 class ListActions(
     val onPlay: (SavedServer) -> Unit,
     val onMenu: (SavedServer) -> Unit,
@@ -64,7 +64,7 @@ class ListActions(
 fun ServerListPage(
     servers: List<SavedServer>,
     checks: Map<String, ServerCheck>,
-    /** L'indirizzo del server su cui il ponte è attivo, se c'è. */
+    /** The address of the server the bridge is up for, if there is one. */
     active: String?,
     scroll: LazyGridState,
     actions: ListActions,
@@ -105,7 +105,7 @@ fun ServerListPage(
                 }
             }
         }
-        // Le schede che scorrono via non devono finire sotto l'orologio.
+        // Cards scrolling away must not end up under the clock.
         Spacer(
             Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars)
                 .background(Night.bedrock.copy(alpha = 0.92f)),
@@ -158,7 +158,7 @@ private fun ServerCard(
     val shape = RoundedCornerShape(22.dp)
     val offline = check is ServerCheck.Offline && !active
     Box(
-        // Tutto su un livello solo: ritagliati uno per uno, gli strati lascerebbero un filo chiaro negli angoli.
+        // All on a single layer: clipped one by one, the layers would leave a light thread in the corners.
         modifier.graphicsLayer { clip = true; this.shape = shape; compositingStrategy = CompositingStrategy.Offscreen }
             .then(if (active) Modifier.border(2.dp, Night.lantern, shape) else Modifier)
             .combinedClickable(

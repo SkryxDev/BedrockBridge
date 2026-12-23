@@ -38,9 +38,17 @@ import dev.skryx.bedrockbridge.R
 import dev.skryx.bedrockbridge.Stage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import uniffi.bridge_ffi.Update
 
 @Composable
-fun SettingsPage(settings: AppSettings, onOpen: (Page) -> Unit, onCode: () -> Unit, onBack: () -> Unit) {
+fun SettingsPage(
+    settings: AppSettings,
+    update: Update?,
+    onUpdate: () -> Unit,
+    onOpen: (Page) -> Unit,
+    onCode: () -> Unit,
+    onBack: () -> Unit,
+) {
     SubPage(stringResource(R.string.settings_title), onBack) {
         SectionLabel(stringResource(R.string.settings_general))
         Group {
@@ -56,6 +64,10 @@ fun SettingsPage(settings: AppSettings, onOpen: (Page) -> Unit, onCode: () -> Un
                 stringResource(R.string.setting_vibration), stringResource(R.string.setting_vibration_detail),
                 settings.vibration, { settings.vibration = it },
             )
+            SwitchRow(
+                stringResource(R.string.setting_updates), stringResource(R.string.setting_updates_detail),
+                settings.looksForUpdates, { settings.looksForUpdates = it },
+            )
         }
         SectionLabel(stringResource(R.string.settings_help))
         Group {
@@ -64,7 +76,13 @@ fun SettingsPage(settings: AppSettings, onOpen: (Page) -> Unit, onCode: () -> Un
         }
         SectionLabel(stringResource(R.string.settings_about))
         Group {
-            LinkRow("GitHub", stringResource(R.string.code_place), onCode, first = true, external = true)
+            if (update != null) {
+                LinkRow(
+                    stringResource(R.string.update_title, update.version), stringResource(R.string.update_now),
+                    onUpdate, first = true,
+                )
+            }
+            LinkRow("GitHub", stringResource(R.string.code_place), onCode, first = update == null, external = true)
             LinkRow(stringResource(R.string.credits_title), "GPL 3.0", { onOpen(Page.Credits) })
         }
         Text(

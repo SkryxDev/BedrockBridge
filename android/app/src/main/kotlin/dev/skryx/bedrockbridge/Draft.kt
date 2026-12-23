@@ -16,7 +16,7 @@ import uniffi.bridge_ffi.chooseScenery
 import uniffi.bridge_ffi.joinAddress
 import uniffi.bridge_ffi.splitAddress
 
-/** Un server mentre lo si aggiunge o lo si modifica. */
+/** A server while it is being added or edited. */
 class Draft(val original: SavedServer?, private val others: List<SavedServer>) {
     private val parts = original?.let { splitAddress(it.address) }
     val host = TextFieldState(parts?.host.orEmpty())
@@ -30,11 +30,11 @@ class Draft(val original: SavedServer?, private val others: List<SavedServer>) {
         private set
     private var sceneryChosen = original != null
 
-    /** Il risultato del controllo sull'indirizzo scritto adesso; null se non è ancora un indirizzo. */
+    /** The result of checking the address typed so far; null if it is not an address yet. */
     var check by mutableStateOf<ServerCheck?>(null)
         private set
 
-    /** Perché l'indirizzo non va bene, e il testo a cui si riferisce: vale finché non cambia. */
+    /** Why the address is not valid, and the text it refers to: it holds until that changes. */
     private var rejected by mutableStateOf<Pair<String, String>?>(null)
     val error get() = rejected?.takeIf { it.first == typed }?.second
 
@@ -54,12 +54,12 @@ class Draft(val original: SavedServer?, private val others: List<SavedServer>) {
         this.photo = photo
     }
 
-    /** Segue ciò che si scrive e chiede subito al server come si chiama. */
+    /** Follows what is being typed and asks the server for its name right away. */
     suspend fun follow() = coroutineScope {
         launch {
             var before = host.text.length
             snapshotFlow { host.text.toString() }.collect { text ->
-                // Più lettere insieme vogliono dire che l'indirizzo è stato incollato.
+                // Several letters at once mean the address was pasted.
                 if (text.length - before > 1) splitHost()
                 before = host.text.length
             }
@@ -78,7 +78,7 @@ class Draft(val original: SavedServer?, private val others: List<SavedServer>) {
         }
     }
 
-    /** «casa.it:19140» scritto tutto nel primo campo va diviso nei due. */
+    /** “home.net:19140” typed entirely in the first field must be split into the two. */
     fun splitHost() {
         val text = host.text.toString().trim()
         val whole = text.substringAfter(':', "").toUShortOrNull()?.let { address(text, "") } ?: return
@@ -87,7 +87,7 @@ class Draft(val original: SavedServer?, private val others: List<SavedServer>) {
         port.setTextAndPlaceCursorAtEnd(split.port)
     }
 
-    /** Il server da salvare, oppure null se l'indirizzo non va bene: allora [error] dice perché. */
+    /** The server to save, or null if the address is not valid: then [error] says why. */
     fun finish(alreadyThere: String): SavedServer? {
         splitHost()
         val address = try {

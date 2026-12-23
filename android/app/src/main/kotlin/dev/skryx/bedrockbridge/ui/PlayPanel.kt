@@ -43,12 +43,12 @@ import dev.skryx.bedrockbridge.NetworkNotice
 import dev.skryx.bedrockbridge.R
 import dev.skryx.bedrockbridge.Stage
 
-/** Mezzo schermo che sale dopo play: il ponte che si costruisce e a che punto siamo. */
+/** Half a screen that rises after play: the bridge being built and how far we are. */
 @Composable
 fun PlayPanel(
     open: Boolean,
     state: BridgeUiState,
-    /** Come chi usa l'app chiama il server. */
+    /** What the user calls the server. */
     title: String,
     notice: NetworkNotice?,
     onHide: () -> Unit,
@@ -57,7 +57,7 @@ fun PlayPanel(
 ) {
     val denied = notice == NetworkNotice.PermissionDenied && !state.running
     val busy = state.stage != Stage.Idle
-    // Mentre il pannello scende deve continuare a mostrare l'ultima cosa detta.
+    // While the panel goes down it must keep showing the last thing it said.
     var last by remember { mutableStateOf(state) }
     if (busy) last = state
     val shown = if (denied) BridgeUiState() else last
@@ -90,7 +90,7 @@ private fun Words(
     state: BridgeUiState, title: String, denied: Boolean, onStop: () -> Unit, onOpenSettings: () -> Unit,
 ) {
     val detail = state.error?.let(::sentence).orEmpty()
-    // Tra le partite LAN il server compare con il nome che si è dato, non con quello scelto nell'app.
+    // Among the LAN games the server appears under the name it gave itself, not the one chosen in the app.
     val inGame = state.server?.name ?: title
     val (head, body) = when (state.stage) {
         Stage.Idle -> stringResource(R.string.permission_title) to stringResource(R.string.permission_denied)

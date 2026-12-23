@@ -65,7 +65,7 @@ import dev.skryx.bedrockbridge.Draft
 import dev.skryx.bedrockbridge.R
 import dev.skryx.bedrockbridge.ServerCheck
 
-/** Aggiunge un server o ne modifica uno. */
+/** Adds a server or edits one. */
 @Composable
 fun EditPage(draft: Draft, onClose: () -> Unit, onSave: () -> Unit, pickPhoto: PhotoPicker) {
     LaunchedEffect(draft) { draft.follow() }
@@ -137,7 +137,7 @@ private fun BackgroundButton(onClick: () -> Unit) {
     }
 }
 
-/** Ciò che il server ha risposto, e come si chiama. */
+/** What the server answered, and what it is called. */
 @Composable
 private fun Headline(draft: Draft) {
     val check = draft.check

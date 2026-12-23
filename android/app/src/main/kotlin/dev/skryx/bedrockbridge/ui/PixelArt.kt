@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Una tela in cui un'unità è un pixel del disegno, da ingrandire senza sfumature. */
+/** A canvas where one unit is one pixel of the drawing, to be enlarged without smoothing. */
 internal class PixelBuffer private constructor(
     val width: Int,
     val height: Int,
@@ -28,7 +28,7 @@ internal class PixelBuffer private constructor(
     fun toImage(): ImageBitmap =
         Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()
 
-    /** Con [opacity] sotto 1 il colore si mescola a ciò che c'è già. */
+    /** With [opacity] below 1 the color blends with what is already there. */
     fun rect(x: Int, y: Int, w: Int, h: Int, color: Int, opacity: Float = 1f) {
         for (row in y.coerceAtLeast(0) until (y + h).coerceAtMost(height)) {
             for (column in x.coerceAtLeast(0) until (x + w).coerceAtMost(width)) {
@@ -40,7 +40,7 @@ internal class PixelBuffer private constructor(
 
     fun dot(x: Int, y: Int, color: Int, opacity: Float = 1f) = rect(x, y, 1, 1, color, opacity)
 
-    /** Disegna un motivo a righe di testo: ogni `#` è un pixel. */
+    /** Draws a pattern made of text rows: every `#` is a pixel. */
     fun glyph(x: Int, y: Int, rows: List<String>, color: Int) {
         rows.forEachIndexed { row, line ->
             line.forEachIndexed { column, mark -> if (mark == '#') dot(x + column, y + row, color) }
@@ -57,7 +57,7 @@ internal fun mix(from: Int, to: Int, amount: Float): Int {
     return (0xFF shl 24) or channel(16) or channel(8) or channel(0)
 }
 
-/** Le lettere di «BedrockBridge», le stesse del banner. */
+/** The letters of “BedrockBridge”, the same as the banner's. */
 private val Letters: Map<Char, List<String>> = mapOf(
     'B' to listOf("####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."),
     'E' to listOf("#####", "#....", "#....", "####.", "#....", "#....", "#####"),
@@ -107,13 +107,13 @@ internal val PadIcon = listOf(
     "##.......##",
 )
 
-/** Un motivo a pixel come icona. */
+/** A pixel pattern as an icon. */
 @Composable
 fun PixelIcon(rows: List<String>, color: Color, modifier: Modifier = Modifier, pixel: Dp = 2.dp) {
     Canvas(modifier.size(pixel * rows.first().length, pixel * rows.size)) { motif(rows, 0f, 0f, size.height / rows.size, color) }
 }
 
-/** Il nome dell'app come sul banner: ogni lettera ha uno spessore sotto. */
+/** The app's name as on the banner: every letter has some thickness below. */
 @Composable
 fun Wordmark(modifier: Modifier = Modifier, pixel: Dp = 3.dp) {
     val letters = remember { "BEDROCKBRIDGE".map(Letters::getValue) }
@@ -129,7 +129,7 @@ fun Wordmark(modifier: Modifier = Modifier, pixel: Dp = 3.dp) {
 
 private fun DrawScope.motif(rows: List<String>, x: Float, y: Float, dot: Float, color: Color) {
     rows.forEachIndexed { row, line ->
-        // Un tratto unico per ogni fila di pixel vicini, così non restano fessure.
+        // One stroke for every run of adjacent pixels, so that no gaps are left.
         Regex("#+").findAll(line).forEach { run ->
             drawRect(color, Offset(x + run.range.first * dot, y + row * dot), Size(run.value.length * dot, dot))
         }

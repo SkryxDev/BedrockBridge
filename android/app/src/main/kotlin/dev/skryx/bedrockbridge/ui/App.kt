@@ -33,14 +33,15 @@ import dev.skryx.bedrockbridge.R
 import dev.skryx.bedrockbridge.SavedServer
 import kotlinx.coroutines.launch
 
-/** Ciò che le pagine chiedono al telefono. */
+/** What the pages ask of the phone. */
 class PhoneActions(
     val onPlay: (SavedServer) -> Unit,
     val onStop: () -> Unit,
-    /** Prima di parlare con un server di casa può servire un permesso. */
+    /** Talking to a home server may need a permission first. */
     val onAdd: () -> Unit,
     val onShareLog: (String) -> Unit,
-    val onOpenCode: () -> Unit,
+    /** Opens a page on GitHub. */
+    val onOpenPage: (String) -> Unit,
     val onOpenSettings: () -> Unit,
     val onPhotoFailed: () -> Unit,
 )
@@ -57,6 +58,7 @@ fun App(model: AppModel, phone: PhoneActions) = CompositionLocalProvider(
     var menu by remember { mutableStateOf<SavedServer?>(null) }
     val alreadyThere = stringResource(R.string.add_already_there)
     val depth = model.pages.size
+    val openCode = { phone.onOpenPage(CODE_URL) }
 
     BackHandler(depth > 1, model::back)
     AnimatedContent(
@@ -70,7 +72,7 @@ fun App(model: AppModel, phone: PhoneActions) = CompositionLocalProvider(
                     (fadeOut() + slideOutHorizontally { -side * it / 5 })
             }
         },
-        label = "pagine",
+        label = "pages",
     ) { (_, page) ->
         when (page) {
             Page.List -> {
@@ -83,11 +85,13 @@ fun App(model: AppModel, phone: PhoneActions) = CompositionLocalProvider(
             Page.Edit -> model.draft?.let { draft ->
                 EditPage(draft, model::back, { model.saveDraft(alreadyThere) }, pickPhoto)
             }
-            Page.Settings -> SettingsPage(model.settings, model::open, phone.onOpenCode, model::back)
+            Page.Settings -> SettingsPage(
+                model.settings, model.update, { model.updateOpen = true }, model::open, openCode, model::back,
+            )
             Page.Guide -> GuidePage(model::back)
             Page.Log -> LogPage(log, phone.onShareLog, model::back)
-            Page.Credits -> CreditsPage(model::open, phone.onOpenCode, model::back)
-            Page.Licence -> LicencePage(model::back)
+            Page.Credits -> CreditsPage(model::open, openCode, model::back)
+            Page.License -> LicensePage(model::back)
             Page.Libraries -> LibrariesPage(model::back)
         }
     }
@@ -105,12 +109,22 @@ fun App(model: AppModel, phone: PhoneActions) = CompositionLocalProvider(
         state = state,
         title = (model.list.find(state.address) ?: model.chosen)?.title ?: state.address,
         notice = model.notice,
-        // Trascinandolo giù il ponte resta attivo: la scheda del server lo dice e lo riapre.
+        // Dragging it down leaves the bridge up: the server's card says so and opens it again.
         onHide = { model.panelOpen = false; BridgeState.dismissed() },
         onStop = phone.onStop,
         onOpenSettings = phone.onOpenSettings,
     )
+    UpdatePanel(
+        model.update,
+        // It must not cover what the user is doing: it waits for the list or the settings.
+        visible = model.updateOpen && !model.panelOpen && menu == null && model.pages.last() in AnnouncesUpdates,
+        onLater = model::postponeUpdate,
+        onOpen = { model.updateOpen = false; phone.onOpenPage(it) },
+    )
 }
+
+private const val CODE_URL = "https://github.com/SkryxDev/BedrockBridge"
+private val AnnouncesUpdates = setOf(Page.List, Page.Settings)
 
 @Composable
 private fun Watch(model: AppModel) {

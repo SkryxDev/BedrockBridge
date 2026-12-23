@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.unit.dp
 
-/** Le icone dell'app, tutte su una griglia di 24 e con gli stessi tratti tondi. */
+/** The app's icons, all on a grid of 24 and with the same rounded strokes. */
 object Icons {
     val Plus = stroke("M12 4v16M4 12h16")
     val Close = stroke("M5 5l14 14M19 5L5 19")

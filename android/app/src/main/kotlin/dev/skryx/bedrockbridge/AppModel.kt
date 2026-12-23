@@ -2,6 +2,7 @@ package dev.skryx.bedrockbridge
 
 import android.app.Application
 import android.net.Uri
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -9,36 +10,46 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import uniffi.bridge_ffi.Update
+import uniffi.bridge_ffi.findUpdate
 
-enum class Page { List, Edit, Settings, Guide, Log, Credits, Licence, Libraries }
+enum class Page { List, Edit, Settings, Guide, Log, Credits, License, Libraries }
 
 enum class NetworkNotice { NoWifi, Vpn, PermissionDenied }
 
-/** Tutto ciò che la schermata deve ricordare anche quando il telefono ruota. */
+/** Everything the screen must remember even when the phone is rotated. */
 class AppModel(application: Application) : AndroidViewModel(application) {
     private val preferences = AppSettings.preferences(application)
     val settings = AppSettings(preferences)
     val list = ServerList(preferences)
     val photos = Photos(application)
 
-    /** Le pagine aperte, l'ultima è quella che si vede. */
+    /** The open pages, the last one is the one on screen. */
     val pages = mutableStateListOf(Page.List)
 
-    /** Lo stato di ogni server della lista, per indirizzo. */
+    /** The status of every server in the list, by address. */
     val checks = mutableStateMapOf<String, ServerCheck>()
 
     var draft by mutableStateOf<Draft?>(null)
         private set
 
-    /** Il pannello di play si può chiudere anche mentre il ponte resta attivo. */
+    /** The play panel can be closed even while the bridge stays up. */
     var panelOpen by mutableStateOf(false)
     var notice by mutableStateOf<NetworkNotice?>(null)
 
-    /** Il server su cui si è premuto play, anche se il permesso non è ancora arrivato. */
+    /** The server play was pressed on, even if the permission has not been given yet. */
     var chosen by mutableStateOf<SavedServer?>(null)
+
+    /** The newer version found on GitHub, if there is one. */
+    var update by mutableStateOf<Update?>(null)
+        private set
+    var updateOpen by mutableStateOf(false)
+    private var nextLook = 0L
 
     init {
         viewModelScope.launch { photos.keepOnly(list.servers.mapNotNullTo(mutableSetOf(), SavedServer::photo)) }
@@ -52,7 +63,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         if (pages.size > 1) pages.removeAt(pages.lastIndex)
     }
 
-    /** Apre la pagina per aggiungere un server, o per modificarne uno. */
+    /** Opens the page to add a server, or to edit one. */
     fun edit(server: SavedServer?) {
         draft = Draft(server, list.servers.filterNot { it.address == server?.address })
         open(Page.Edit)
@@ -76,7 +87,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
 
     suspend fun importPhoto(source: Uri): String? = photos.import(source)
 
-    /** Finché la lista è sullo schermo tiene aggiornato lo stato dei server. */
+    /** While the list is on screen, keeps the servers' status up to date. */
     suspend fun watch(addresses: List<String>) {
         while (true) {
             coroutineScope {
@@ -90,7 +101,24 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun lookForUpdate() {
+        val now = SystemClock.elapsedRealtime()
+        if (!settings.looksForUpdates || now < nextLook) return
+        nextLook = now + LOOK_AGAIN_MS
+        viewModelScope.launch {
+            val found = withContext(Dispatchers.IO) { findUpdate(BuildConfig.VERSION_NAME) } ?: return@launch
+            update = found
+            if (found.version != settings.postponedUpdate) updateOpen = true
+        }
+    }
+
+    fun postponeUpdate() {
+        settings.postponedUpdate = update?.version
+        updateOpen = false
+    }
+
     private companion object {
         const val REFRESH_MS = 20_000L
+        const val LOOK_AGAIN_MS = 6 * 60 * 60_000L
     }
 }

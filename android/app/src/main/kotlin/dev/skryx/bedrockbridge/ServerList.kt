@@ -10,23 +10,23 @@ import org.json.JSONObject
 import uniffi.bridge_ffi.Scenery
 import uniffi.bridge_ffi.chooseScenery
 
-/** Un server della lista. L'indirizzo, sempre completo di porta, lo identifica. */
+/** A server in the list. The address, always with its port, identifies it. */
 data class SavedServer(
     val address: String,
-    /** Come si presenta il server; vuoto se non ha mai risposto. */
+    /** What the server calls itself; empty if it has never answered. */
     val name: String,
     val scenery: Scenery,
-    /** Il nome scelto da chi usa l'app, se c'è. */
+    /** The name chosen by the user, if there is one. */
     val nickname: String = "",
-    /** Una foto al posto del paesaggio: il nome del suo file in [Photos]. */
+    /** A photo instead of the landscape: the name of its file in [Photos]. */
     val photo: String? = null,
 ) {
-    /** La porta si vede solo quando non è quella standard. */
+    /** The port is only shown when it is not the standard one. */
     val shownAddress get() = address.removeSuffix(":19132")
     val title get() = nickname.ifEmpty { name.ifEmpty { shownAddress } }
 }
 
-/** I server salvati sul telefono, nell'ordine in cui si vedono. */
+/** The servers saved on the phone, in the order they are shown. */
 class ServerList(private val preferences: SharedPreferences) {
     var servers by mutableStateOf(read())
         private set
@@ -40,7 +40,7 @@ class ServerList(private val preferences: SharedPreferences) {
 
     fun remove(address: String) = save(servers.filterNot { it.address == address })
 
-    /** Tiene aggiornato il nome che il server dà di sé. */
+    /** Keeps up to date the name the server gives itself. */
     fun heard(address: String, name: String) {
         if (name.isNotEmpty()) save(servers.map { if (it.address == address) it.copy(name = name) else it })
     }
@@ -69,7 +69,7 @@ class ServerList(private val preferences: SharedPreferences) {
             read += SavedServer(
                 address = address,
                 name = name,
-                // Le versioni prima della 0.2.0 non avevano i paesaggi.
+                // Versions before 0.2.0 had no landscapes.
                 scenery = Scenery.entries.firstOrNull { it.name == item.optString("scenery") }
                     ?: chooseScenery(name, address, read.map(SavedServer::scenery)),
                 nickname = item.optString("nickname"),

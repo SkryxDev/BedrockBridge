@@ -1,6 +1,6 @@
 buildscript {
     dependencies {
-        // Il plugin Android porta con sé un Kotlin più vecchio: questo lo allinea al compilatore Compose.
+        // The Android plugin brings an older Kotlin with it: this aligns it with the Compose compiler.
         classpath(libs.kotlin.gradle.plugin)
     }
 }

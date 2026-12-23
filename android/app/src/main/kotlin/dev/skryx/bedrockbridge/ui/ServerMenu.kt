@@ -44,12 +44,12 @@ import uniffi.bridge_ffi.Scenery
 import uniffi.bridge_ffi.allScenery
 import uniffi.bridge_ffi.sceneryLabel
 
-/** Apre la galleria e restituisce la foto già copiata nell'app. */
+/** Opens the gallery and returns the photo already copied into the app. */
 typealias PhotoPicker = (onPicked: (String) -> Unit) -> Unit
 
 private enum class MenuPart { Choices, Background, Remove }
 
-/** Il pannello che si apre tenendo premuto un server. */
+/** The panel that opens when a server is held down. */
 @Composable
 fun ServerMenu(
     server: SavedServer?,
@@ -59,7 +59,7 @@ fun ServerMenu(
     onRemove: (SavedServer) -> Unit,
     pickPhoto: PhotoPicker,
 ) {
-    // Mentre il pannello scende il server scelto non c'è già più.
+    // While the panel goes down the chosen server is already gone.
     var last by remember { mutableStateOf(server) }
     var part by remember { mutableStateOf(MenuPart.Choices) }
     if (server != null && server != last) {
@@ -96,8 +96,9 @@ fun ServerMenu(
     }
 }
 
+/** What a panel holds: a title, a line below it and the rest. */
 @Composable
-private fun PanelPage(title: String, detail: String?, content: @Composable () -> Unit) {
+fun PanelPage(title: String, detail: String?, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).panelBottom()) {
         PanelHandle(Modifier.align(Alignment.CenterHorizontally))
         Text(
@@ -154,7 +155,7 @@ private fun Remove(title: String, onKeep: () -> Unit, onRemove: () -> Unit) {
     }
 }
 
-/** I paesaggi dell'app e, per prima, una foto di chi la usa. */
+/** The app's landscapes and, first of all, a photo of the user's own. */
 @Composable
 fun BackgroundPicker(scenery: Scenery, photo: String?, onScenery: (Scenery) -> Unit, onPhoto: () -> Unit) {
     val choices = remember { listOf<Scenery?>(null) + allScenery() }

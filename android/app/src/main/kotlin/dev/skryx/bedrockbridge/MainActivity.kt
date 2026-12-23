@@ -21,6 +21,7 @@ import androidx.core.net.toUri
 import dev.skryx.bedrockbridge.ui.App
 import dev.skryx.bedrockbridge.ui.BridgeTheme
 import dev.skryx.bedrockbridge.ui.PhoneActions
+import uniffi.bridge_ffi.setLanguage
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<AppModel>()
@@ -43,7 +44,7 @@ class MainActivity : ComponentActivity() {
         onStop = ::stop,
         onAdd = ::add,
         onShareLog = ::shareLog,
-        onOpenCode = { open(Intent(Intent.ACTION_VIEW, CODE_URL.toUri())) },
+        onOpenPage = { open(Intent(Intent.ACTION_VIEW, it.toUri())) },
         onOpenSettings = {
             open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
         },
@@ -52,9 +53,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // L'app è solo scura: le icone di sistema restano chiare qualunque sia il tema del telefono.
+        setLanguage(getString(R.string.core_language))
+        // The app is dark only: the system icons stay light whatever the phone's theme.
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
-        // Aprendo l'app dalla notifica si torna dove il ponte è attivo.
+        // Opening the app from the notification goes back to where the bridge is active.
         if (savedInstanceState == null && BridgeState.ui.value.running) model.panelOpen = true
         setContent { BridgeTheme { App(model, actions) } }
     }
@@ -63,6 +65,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         val granted = model.notice != NetworkNotice.PermissionDenied || canUseLocalNetwork()
         if (granted) model.notice = checkNetwork()
+        model.lookForUpdate()
     }
 
     private fun play(server: SavedServer) {
@@ -89,7 +92,7 @@ class MainActivity : ComponentActivity() {
         BridgeService.stop(this)
     }
 
-    /** Senza il permesso un server di casa sembrerebbe spento già mentre lo si aggiunge. */
+    /** Without the permission a home server would look offline already while adding it. */
     private fun add() {
         if (canUseLocalNetwork()) model.edit(null) else askToAdd.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
     }
@@ -108,7 +111,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    /** Le notifiche sono facoltative, la rete locale no. */
+    /** Notifications are optional, the local network is not. */
     private fun canUseLocalNetwork() =
         Build.VERSION.SDK_INT < LOCAL_NETWORK_API || isGranted(Manifest.permission.ACCESS_LOCAL_NETWORK)
 
@@ -130,6 +133,5 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val LOCAL_NETWORK_API = 37
-        const val CODE_URL = "https://github.com/SkryxDev/BedrockBridge"
     }
 }

@@ -16,11 +16,11 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Le foto scelte come sfondo: copie rimpicciolite, che restano anche se l'originale sparisce. */
+/** The photos chosen as backgrounds: shrunken copies, which stay even if the original goes away. */
 class Photos(private val context: Context) {
     private val folder = File(context.filesDir, "sfondi")
 
-    /** Copia la foto nell'app e restituisce il nome del file. */
+    /** Copies the photo into the app and returns the file's name. */
     suspend fun import(source: Uri): String? = withContext(Dispatchers.IO) {
         try {
             val photo = decode(source) ?: return@withContext null
@@ -39,7 +39,7 @@ class Photos(private val context: Context) {
         BitmapFactory.decodeFile(File(folder, name).path)
     }
 
-    /** Elimina le foto che nessun server usa più. */
+    /** Deletes the photos no server uses any more. */
     suspend fun keepOnly(used: Set<String>) = withContext(Dispatchers.IO) {
         folder.listFiles()?.filterNot { it.name in used }?.forEach(File::delete)
     }
@@ -63,7 +63,7 @@ class Photos(private val context: Context) {
         val options = BitmapFactory.Options()
         options.inSampleSize = (max(size.outWidth, size.outHeight) / MAX_SIDE).coerceAtLeast(1)
         val photo = open()?.use { BitmapFactory.decodeStream(it, null, options) } ?: return null
-        // Prima di Android 9 bisogna raddrizzare a mano le foto scattate in verticale.
+        // Before Android 9, photos taken upright must be straightened by hand.
         val turn = when (open()?.use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, 0) }) {
             ExifInterface.ORIENTATION_ROTATE_90 -> 90f
             ExifInterface.ORIENTATION_ROTATE_180 -> 180f

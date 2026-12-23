@@ -50,8 +50,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import uniffi.bridge_ffi.BundledLibrary
 import uniffi.bridge_ffi.libraries
-import uniffi.bridge_ffi.libraryLicences
-import uniffi.bridge_ffi.licenceText
+import uniffi.bridge_ffi.libraryLicenses
+import uniffi.bridge_ffi.licenseText
 
 private val Thanks = listOf(
     "Jetpack Compose" to "Apache 2.0",
@@ -85,8 +85,8 @@ fun CreditsPage(onOpen: (Page) -> Unit, onCode: () -> Unit, onBack: () -> Unit) 
                 )
                 Group {
                     LinkRow(
-                        stringResource(R.string.licence_title), stringResource(R.string.licence_detail),
-                        { onOpen(Page.Licence) }, first = true,
+                        stringResource(R.string.license_title), stringResource(R.string.license_detail),
+                        { onOpen(Page.License) }, first = true,
                     )
                     LinkRow(
                         stringResource(R.string.code_title), stringResource(R.string.code_place), onCode, external = true,
@@ -95,7 +95,7 @@ fun CreditsPage(onOpen: (Page) -> Unit, onCode: () -> Unit, onBack: () -> Unit) 
                 SectionLabel(stringResource(R.string.credits_thanks))
                 Group {
                     Column(Modifier.padding(horizontal = 16.dp).padding(top = 10.dp)) {
-                        Thanks.forEach { (name, licence) -> NameAndLicence(name, licence) }
+                        Thanks.forEach { (name, license) -> NameAndLicense(name, license) }
                     }
                     Text(
                         stringResource(R.string.libraries_title),
@@ -125,7 +125,7 @@ fun CreditsPage(onOpen: (Page) -> Unit, onCode: () -> Unit, onBack: () -> Unit) 
 }
 
 @Composable
-private fun NameAndLicence(name: String, licence: String) {
+private fun NameAndLicense(name: String, license: String) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 28.dp).padding(vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -133,25 +133,25 @@ private fun NameAndLicence(name: String, licence: String) {
     ) {
         Text(name, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = Night.text)
         Text(
-            licence, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Night.textSoft, textAlign = TextAlign.End,
+            license, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Night.textSoft, textAlign = TextAlign.End,
         )
     }
 }
 
 @Composable
-fun LicencePage(onBack: () -> Unit) {
-    val text by produceState(emptyList<String>()) { value = withContext(Dispatchers.Default) { licenceText() } }
+fun LicensePage(onBack: () -> Unit) {
+    val text by produceState(emptyList<String>()) { value = withContext(Dispatchers.Default) { licenseText() } }
     LongText("GNU GPL 3.0", emptyList(), text, onBack)
 }
 
 @Composable
 fun LibrariesPage(onBack: () -> Unit) {
     val list by produceState(emptyList<BundledLibrary>()) { value = withContext(Dispatchers.Default) { libraries() } }
-    val text by produceState(emptyList<String>()) { value = withContext(Dispatchers.Default) { libraryLicences() } }
+    val text by produceState(emptyList<String>()) { value = withContext(Dispatchers.Default) { libraryLicenses() } }
     LongText(stringResource(R.string.libraries_title), list, text, onBack)
 }
 
-/** Migliaia di paragrafi: si preparano solo quelli sullo schermo. */
+/** Thousands of paragraphs: only those on screen are prepared. */
 @Composable
 private fun LongText(title: String, libraries: List<BundledLibrary>, text: List<String>, onBack: () -> Unit) {
     val safe = WindowInsets.safeDrawing.asPaddingValues()
@@ -165,7 +165,7 @@ private fun LongText(title: String, libraries: List<BundledLibrary>, text: List<
                 ),
             ) {
                 item { PageTitle(title, onBack) }
-                items(libraries) { NameAndLicence("${it.name} ${it.version}".trim(), it.licence) }
+                items(libraries) { NameAndLicense("${it.name} ${it.version}".trim(), it.license) }
                 if (libraries.isNotEmpty()) item { Spacer(Modifier.height(24.dp)) }
                 items(text) {
                     Text(it, Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodySmall, color = Night.textSoft)

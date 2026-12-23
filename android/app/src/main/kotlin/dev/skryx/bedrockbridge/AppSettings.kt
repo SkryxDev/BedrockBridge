@@ -9,12 +9,20 @@ import androidx.core.content.edit
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
-/** Le scelte della pagina Impostazioni. */
+/** The choices on the Settings page. */
 class AppSettings(private val preferences: SharedPreferences) {
-    /** Si ferma da sola un minuto dopo che la console è passata sul server. */
+    /** Stops by itself one minute after the console has moved to the server. */
     var stopsByItself by switch("stopsByItself", default = false)
     var animations by switch("animations", default = true)
     var vibration by switch("vibration", default = true)
+
+    /** Asks GitHub for newer versions when the app opens. */
+    var looksForUpdates by switch("looksForUpdates", default = true)
+
+    /** The version the user has put off: it is not announced a second time. */
+    var postponedUpdate: String?
+        get() = preferences.getString("postponedUpdate", null)
+        set(value) = preferences.edit { putString("postponedUpdate", value) }
 
     private fun switch(key: String, default: Boolean) = object : ReadWriteProperty<AppSettings, Boolean> {
         private var value by mutableStateOf(preferences.getBoolean(key, default))

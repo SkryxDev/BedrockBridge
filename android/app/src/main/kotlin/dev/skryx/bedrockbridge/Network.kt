@@ -6,11 +6,11 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
 
-/** La rete su cui può trovarsi la console, e ciò che può ostacolarla. */
+/** The network the console may be on, and what can get in its way. */
 class LocalNetwork(context: Context) {
     private val manager = context.getSystemService(ConnectivityManager::class.java)
 
-    @Suppress("DEPRECATION") // Serve l'elenco delle reti in questo istante, non un avviso futuro.
+    @Suppress("DEPRECATION") // What is needed is the list of networks right now, not a future callback.
     private fun networks(): List<Pair<Network, NetworkCapabilities>> =
         manager.allNetworks.mapNotNull { network ->
             manager.getNetworkCapabilities(network)?.let { network to it }
@@ -26,8 +26,8 @@ class LocalNetwork(context: Context) {
         networks().any { (_, capabilities) -> capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) }
 
     /**
-     * Usa la rete di casa anche quando Android preferisce i dati mobili, per esempio con un Wi-Fi
-     * senza internet. Con null si torna alla scelta del sistema.
+     * Uses the home network even when Android prefers mobile data, for example on a Wi-Fi without
+     * internet. With null the system chooses again.
      */
     fun use(network: Network?) {
         manager.bindProcessToNetwork(network)
@@ -39,8 +39,8 @@ class LocalNetwork(context: Context) {
             ?.linkAddresses
             ?.joinToString { it.toString() }
         return listOf(
-            "Telefono: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
-            "Rete di casa: ${addresses ?: "nessuna"}; VPN: ${if (hasVpn()) "sì" else "no"}",
+            "Phone: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+            "Home network: ${addresses ?: "none"}; VPN: ${if (hasVpn()) "yes" else "no"}",
         )
     }
 }

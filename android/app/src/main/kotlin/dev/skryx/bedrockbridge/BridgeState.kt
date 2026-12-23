@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.update
 import uniffi.bridge_ffi.BridgeEvent
 import uniffi.bridge_ffi.ServerInfo
 
-/** A che punto è il viaggio della console. */
+/** How far the console's journey has got. */
 enum class Stage { Idle, StartFailed, Contacting, ServerDown, WaitingConsole, ConsoleFound, Joining, JoinFailed, Transferred }
 
 data class BridgeUiState(
@@ -33,7 +33,7 @@ data class BridgeUiState(
         }
 }
 
-/** Stato condiviso tra il servizio, che lo aggiorna, e la schermata, che lo mostra. */
+/** State shared between the service, which updates it, and the screen, which shows it. */
 object BridgeState {
     private const val MAX_LOG_LINES = 600
     private val clock = DateTimeFormatter.ofPattern("HH:mm:ss.SSS")
@@ -44,7 +44,7 @@ object BridgeState {
     private val _log = MutableStateFlow<List<String>>(emptyList())
     val log: StateFlow<List<String>> = _log.asStateFlow()
 
-    /** Play premuto: la schermata risponde subito, il servizio arriva un attimo dopo. */
+    /** Play pressed: the screen answers at once, the service arrives a moment later. */
     fun opening(address: String) {
         _ui.value = BridgeUiState(running = true, address = address)
     }
@@ -56,22 +56,22 @@ object BridgeState {
     }
 
     fun stopped() {
-        // Se l'avvio è fallito il servizio si ferma da solo: l'errore deve restare visibile.
+        // If starting failed the service stops by itself: the error must stay visible.
         if (!_ui.value.running) return
-        log("Fermato")
+        log("Stopped")
         _ui.value = BridgeUiState()
     }
 
-    /** Chi usa l'app ha letto perché l'avvio non è riuscito. */
+    /** The user has read why it could not start. */
     fun dismissed() = _ui.update { if (it.running) it else BridgeUiState() }
 
     fun failed(message: String) {
-        log("Errore: $message")
+        log("Error: $message")
         _ui.value = BridgeUiState(error = message)
     }
 
     fun log(line: String) {
-        // I controlli periodici ripetono le stesse righe: ne basta una.
+        // The periodic checks repeat the same lines: one is enough.
         if (_log.value.lastOrNull()?.endsWith("  $line") == true) return
         val stamped = "${LocalTime.now().format(clock)}  $line"
         _log.update { (it + stamped).takeLast(MAX_LOG_LINES) }
@@ -81,7 +81,7 @@ object BridgeState {
         when (event) {
             is BridgeEvent.ServerOnline -> {
                 val info = event.info
-                log("${event.server}: «${info.name}» ${info.version}, ${info.players}/${info.maxPlayers}, HTTPS ${if (info.secure) "sì" else "no"}")
+                log("${event.server}: “${info.name}” ${info.version}, ${info.players}/${info.maxPlayers}, HTTPS ${if (info.secure) "yes" else "no"}")
                 _ui.update { it.copy(server = info, error = null) }
             }
             is BridgeEvent.ServerOffline -> {
@@ -89,22 +89,22 @@ object BridgeState {
                 _ui.update { it.copy(server = null, error = event.message) }
             }
             is BridgeEvent.ConsoleFound -> {
-                log("Console trovata: ${event.address}")
+                log("Console found: ${event.address}")
                 _ui.update { it.copy(console = event.address) }
             }
             is BridgeEvent.Joining -> {
-                log("${event.console} sta entrando")
+                log("${event.console} is joining")
                 _ui.update { it.copy(console = event.console, joining = true, transferred = false, error = null) }
             }
             is BridgeEvent.Transferred -> {
-                log("${event.console} trasferita a ${event.server}")
+                log("${event.console} transferred to ${event.server}")
                 _ui.update { it.copy(joining = false, transferred = true) }
             }
             is BridgeEvent.JoinFailed -> {
-                log("${event.console} non è entrata: ${event.message}")
+                log("${event.console} did not get in: ${event.message}")
                 _ui.update { it.copy(joining = false, error = event.message) }
             }
-            is BridgeEvent.LocalNetworkBlocked -> log("Il sistema blocca la rete locale")
+            is BridgeEvent.LocalNetworkBlocked -> log("The system is blocking the local network")
         }
     }
 }

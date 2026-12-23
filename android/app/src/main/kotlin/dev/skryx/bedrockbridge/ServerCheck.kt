@@ -6,7 +6,7 @@ import uniffi.bridge_ffi.BridgeException
 import uniffi.bridge_ffi.ServerInfo
 import uniffi.bridge_ffi.checkServer
 
-/** Cosa si sa di un server senza avviare niente. */
+/** What is known about a server without starting anything. */
 sealed interface ServerCheck {
     data object Running : ServerCheck
     data class Online(val info: ServerInfo) : ServerCheck

@@ -36,25 +36,25 @@ import kotlinx.coroutines.delay
 
 private const val TICK_MS = 70L
 
-/** L'istante che resta sullo schermo senza animazioni: il telefono sta chiamando. */
+/** The moment that stays on screen without animations: the phone is calling. */
 private const val STILL_TICK = 15
 private const val LAY_BRIDGE_MS = 1_100
 
-/** Il lato di un pixel nelle scene e nei paesaggi. */
+/** The side of a pixel in the scenes and landscapes. */
 val PixelSize = 3.5.dp
 
-/** L'inquadratura, in pixel della scena: quanto cielo, quanta roccia, a che altezza la luna. */
+/** The framing, in scene pixels: how much sky, how much rock, how high the moon. */
 enum class SceneFrame(val sky: Int, val rock: Int, val moon: Int) {
     Panel(sky = 34, rock = 5, moon = 6),
     Page(sky = 42, rock = 8, moon = 12),
 
-    /** Dentro un riquadro: la roccia arriva al bordo invece di sfumare nello sfondo. */
+    /** Inside a card: the rock reaches the edge instead of fading into the background. */
     Card(sky = 30, rock = 3, moon = 5),
 }
 
 /**
- * La scena del banner, viva: il ponte si costruisce man mano che i passi riescono. A destra quando
- * il server risponde, a sinistra quando il telefono trova la console.
+ * The banner's scene, alive: the bridge builds itself as the steps succeed. On the right when the
+ * server answers, on the left when the phone finds the console.
  */
 @Composable
 fun BridgeScene(stage: Stage, frame: SceneFrame, modifier: Modifier = Modifier) {
@@ -84,7 +84,7 @@ fun BridgeScene(stage: Stage, frame: SceneFrame, modifier: Modifier = Modifier) 
     }
 }
 
-/** Il battito della scena. Si ferma in secondo piano e quando le animazioni sono disattivate. */
+/** The scene's heartbeat. It stops in the background and when animations are off. */
 @Composable
 private fun rememberTicks(): State<Int> {
     val ticks = remember { mutableIntStateOf(STILL_TICK) }
@@ -132,7 +132,7 @@ private object Ink {
     val packetCore = rgb(0xFFF6E8)
 }
 
-/** Tutte le misure sono in pixel della scena; [cx] è la colonna del telefono, [deck] il piano del ponte. */
+/** All sizes are in scene pixels; [cx] is the phone's column, [deck] the bridge's floor. */
 private class Scene(val columns: Int, private val frame: SceneFrame) {
     private val cx = columns / 2
     private val deck = frame.sky
@@ -170,7 +170,7 @@ private class Scene(val columns: Int, private val frame: SceneFrame) {
         }
         ripples(tick)
         lights(stage, tick)
-        // Le assi partono dal telefono verso il server e dalla console verso il telefono.
+        // The planks go from the phone to the server and from the console to the phone.
         for (index in 0 until PLANKS) {
             plank(cx + PIER + index * BLOCK, index, serverSide, stage == Stage.Contacting, index, tick)
             plank(cx - PIER - (index + 1) * BLOCK, index, consoleSide, stage == Stage.WaitingConsole, PLANKS - 1 - index, tick)
@@ -182,7 +182,7 @@ private class Scene(val columns: Int, private val frame: SceneFrame) {
     private fun PixelBuffer.sky() {
         val horizon = bedrock - WATER
         for (y in 0 until horizon) {
-            // Fasce di colore con retino, come nei vecchi videogiochi.
+            // Bands of color with dithering, as in old video games.
             val level = y * SKY_BANDS / horizon.toFloat()
             for (x in 0 until columns) {
                 val step = if (level - level.toInt() > BAYER[y % 4][x % 4] / 16f) 1 else 0
@@ -219,7 +219,7 @@ private class Scene(val columns: Int, private val frame: SceneFrame) {
             block(cx - PIER, y)
             block(cx - PIER + BLOCK, y)
         }
-        // Le spalle dell'arco.
+        // The shoulders of the arch.
         block(cx - BANK, deck + BLOCK)
         block(cx + BANK - BLOCK, deck + BLOCK)
         rect(cx - PIER, deck, 2 * PIER, 1, Ink.stone[2])
@@ -287,7 +287,7 @@ private class Scene(val columns: Int, private val frame: SceneFrame) {
         }
     }
 
-    /** Un'asse che cade al suo posto quando [progress] raggiunge il suo turno; prima se ne vede la traccia. */
+    /** A plank that drops into place when [progress] reaches its turn; before that its outline shows. */
     private fun PixelBuffer.plank(x: Int, index: Int, progress: Float, next: Boolean, turn: Int, tick: Int) {
         val share = (progress * PLANKS - turn).coerceIn(0f, 1f)
         if (share <= 0f) {
