@@ -1,0 +1,31 @@
+[package]
+name = "bridge-core"
+description = "Annuncia server Minecraft Bedrock in LAN e vi trasferisce le console"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+aes = "0.9"
+bytes = "1"
+flate2 = "1"
+hex = "0.4"
+hmac = "0.13"
+nethernet = "0.1.1"
+rand = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+socket2 = "0.6"
+thiserror = "2"
+tokio = { version = "1", features = ["net", "sync", "time", "rt", "macros"] }
+tracing = "0.1"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "io-util"] }
