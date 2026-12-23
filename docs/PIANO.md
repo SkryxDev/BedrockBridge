@@ -30,6 +30,10 @@ Un'app Android di prova, installata sul telefono di un amico che ha la Xbox. Le 
 4. **Come si entra in un server senza HTTPS?** Si prova un servizio di collegamento davanti a un server che parla solo
    HTTP.
 
+**Risposte 1 e 2: sì.** Il 23 dicembre 2026, con l'APK di prova su Android, una Xbox vera ha trovato il telefono ed è
+entrata sul server Coral. Resta da sapere se quel server ha HTTPS e con quale versione di Minecraft è stata fatta la prova.
+Le domande 3 e 4 sono ancora aperte.
+
 *Finita quando* le quattro risposte sono scritte in [PROTOCOLLO.md](PROTOCOLLO.md). Se la 1 o la 2 falliscono, il piano
 va rivisto prima di proseguire.
 
@@ -129,7 +133,8 @@ allegato. Prima serve una chiave di firma definitiva: chi ha installato una vers
 
 ## Cosa serve adesso
 
-- [ ] Un amico con Android e una Xbox aggiornata, sulla stessa rete
+- [x] Un amico con Android e una Xbox aggiornata, sulla stessa rete
+- [ ] La scelta tra le bozze della nuova interfaccia Android
 - [ ] L'indirizzo di un server, meglio se uno con HTTPS e uno senza
 
 [bt-privacy]: https://bedrocktogether.net/privacy/

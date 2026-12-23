@@ -27,7 +27,7 @@ la console lo vede tra le partite LAN e tu entri.
 Niente pubblicità, niente tracciamento, niente DNS da cambiare sulla console.
 
 > [!IMPORTANT]
-> L'app Android funziona con una console simulata, ma **non è ancora stata provata su una Xbox vera**.
+> La versione di prova per Android **ha funzionato su una Xbox vera**: un primo test, su un solo server.
 > Non c'è ancora una release. Cosa è già pronto lo dice la [tabella di marcia](#tabella-di-marcia).
 
 ## Com'è fatta
@@ -161,8 +161,8 @@ Server: Bedrock Dedicated Server e Geyser con NetherNet attivo. I Realms non son
 
 - [x] Ricerca sul protocollo e piano
 - [x] **1 · Core Rust** con test automatici e una console simulata
-- [ ] **0 · Prova sul campo** con una Xbox vera, da Android ([istruzioni](docs/PROVA.md))
-- [ ] **2 · App Android**: interfaccia pronta, da confermare sulla console
+- [ ] **0 · Prova sul campo**: da Android si entra; restano iPhone e server senza HTTPS ([istruzioni](docs/PROVA.md))
+- [ ] **2 · App Android**: funziona, l'interfaccia si sta ridisegnando
 - [ ] **3 · App iOS**
 - [ ] **4 · Server senza HTTPS**
 - [ ] **5 · Rifinitura e apertura del codice**
