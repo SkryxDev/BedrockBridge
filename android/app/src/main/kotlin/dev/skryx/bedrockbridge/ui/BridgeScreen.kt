@@ -161,7 +161,7 @@ private fun Content(
         if (!state.running && state.error != null) {
             Panel(color = Night.onLantern) {
                 Text(
-                    state.error.replaceFirstChar(Char::uppercase),
+                    sentence(state.error),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Night.alarm,
                 )
@@ -217,7 +217,7 @@ private fun ServerForm(address: TextFieldState, error: String?, onStart: () -> U
 
 @Composable
 private fun Headline(state: BridgeUiState) {
-    val detail = state.error.orEmpty()
+    val detail = state.error?.let(::sentence).orEmpty()
     val (title, body) = when (state.stage) {
         Stage.Idle -> stringResource(R.string.idle_title) to stringResource(R.string.idle_body)
         Stage.Contacting -> stringResource(R.string.contacting_title) to stringResource(R.string.contacting_body)
@@ -242,6 +242,12 @@ private fun Headline(state: BridgeUiState) {
             Text(shownBody, style = MaterialTheme.typography.bodyLarge, color = Night.textSoft)
         }
     }
+}
+
+/** I messaggi del core sono frammenti: qui diventano frasi compiute. */
+private fun sentence(text: String): String {
+    val start = text.replaceFirstChar(Char::uppercase)
+    return if (start.last() in ".?!") start else "$start."
 }
 
 @Composable

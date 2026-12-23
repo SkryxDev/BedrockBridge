@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Stato: in progettazione" src="https://img.shields.io/badge/stato-in_progettazione-ffb36b?style=flat-square">
+  <img alt="Stato: in prova" src="https://img.shields.io/badge/stato-in_prova-ffb36b?style=flat-square">
   <img alt="Core in Rust" src="https://img.shields.io/badge/core-Rust-39465a?style=flat-square&logo=rust&logoColor=white">
   <img alt="Android con Jetpack Compose" src="https://img.shields.io/badge/Android-Jetpack_Compose-39465a?style=flat-square&logo=jetpackcompose&logoColor=white">
   <img alt="iOS con SwiftUI" src="https://img.shields.io/badge/iOS-SwiftUI-39465a?style=flat-square&logo=swift&logoColor=white">
@@ -27,8 +27,24 @@ la console lo vede tra le partite LAN e tu entri.
 Niente pubblicità, niente tracciamento, niente DNS da cambiare sulla console.
 
 > [!IMPORTANT]
-> Il progetto è in fase di progettazione: **non c'è ancora nulla da installare**.
-> Quello che leggi qui descrive l'obiettivo. Cosa è già pronto lo dice la [tabella di marcia](#tabella-di-marcia).
+> L'app Android funziona con una console simulata, ma **non è ancora stata provata su una Xbox vera**.
+> Non c'è ancora una release. Cosa è già pronto lo dice la [tabella di marcia](#tabella-di-marcia).
+
+## Com'è fatta
+
+Il ponte si costruisce davvero: la parte destra quando il server risponde, la sinistra quando la console trova il
+telefono. A ponte finito, la console passa.
+
+<p align="center">
+  <img src="docs/assets/ponte.gif" alt="Il ponte si completa man mano che server e console vengono trovati" width="396">
+</p>
+
+<p align="center">
+  <img src="docs/assets/android-inizio.png" alt="Schermata iniziale con l'indirizzo del server e i server recenti" width="24%">
+  <img src="docs/assets/android-attesa.png" alt="Il server risponde e l'app aspetta la console" width="24%">
+  <img src="docs/assets/android-ingresso.png" alt="La console sta entrando" width="24%">
+  <img src="docs/assets/android-trasferita.png" alt="La console è stata mandata al server" width="24%">
+</p>
 
 ## Perché adesso
 
@@ -113,6 +129,22 @@ BedrockBridge/
 └── docs/              piano e note di protocollo
 ```
 
+## Compilare
+
+Servono Rust, un JDK 21, l'SDK Android con NDK `28.2.13676358` e [`cargo-ndk`](https://github.com/bbqsrc/cargo-ndk).
+
+```bash
+cd android && ./gradlew assembleRelease
+```
+
+L'APK finisce in `android/app/build/outputs/apk/release/`. Gradle compila anche il core Rust e genera il codice Kotlin
+che lo chiama.
+
+```bash
+cargo test                                          # core, con una console simulata
+cargo run -p bridge-cli -- start play.esempio.it    # la stessa logica, da terminale
+```
+
 ## Compatibilità prevista
 
 | | Obiettivo | Note |
@@ -128,9 +160,9 @@ Server: Bedrock Dedicated Server e Geyser con NetherNet attivo. I Realms non son
 ## Tabella di marcia
 
 - [x] Ricerca sul protocollo e piano
-- [ ] **0 · Prova sul campo** con una Xbox vera, dal Mac
-- [ ] **1 · Core Rust** con test automatici
-- [ ] **2 · App Android**, prima versione usabile
+- [x] **1 · Core Rust** con test automatici e una console simulata
+- [ ] **0 · Prova sul campo** con una Xbox vera, da Android ([istruzioni](docs/PROVA.md))
+- [ ] **2 · App Android**: interfaccia pronta, da confermare sulla console
 - [ ] **3 · App iOS**
 - [ ] **4 · Server senza HTTPS**
 - [ ] **5 · Rifinitura e apertura del codice**

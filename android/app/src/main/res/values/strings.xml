@@ -8,7 +8,7 @@
     <string name="contacting_title">Contatto il server</string>
     <string name="contacting_body">Controllo che sia acceso e raggiungibile.</string>
     <string name="down_title">Il server non risponde</string>
-    <string name="down_body">Dettaglio: %1$s. Continuo a riprovare da solo.</string>
+    <string name="down_body">%1$s Continuo a riprovare da solo.</string>
     <string name="waiting_title">Ora tocca alla console</string>
     <string name="waiting_body">Apri Minecraft e vai alla lista delle partite LAN. Telefono e console devono essere sulla stessa rete.</string>
     <string name="found_title">Console trovata</string>
@@ -16,7 +16,7 @@
     <string name="joining_title">La console sta entrando</string>
     <string name="joining_body">Ancora un attimo.</string>
     <string name="failed_title">La console non è entrata</string>
-    <string name="failed_body">Dettaglio: %1$s. Riprova dalla console. Se succede ancora, manda il registro a chi ti ha dato l\'app.</string>
+    <string name="failed_body">%1$s Riprova dalla console. Se succede ancora, manda il registro a chi ti ha dato l\'app.</string>
     <string name="transferred_title">Console mandata al server</string>
     <string name="transferred_body">Se stai già giocando puoi chiudere l\'app. Se la console mostra un errore, manda il registro a chi ti ha dato l\'app.</string>
 

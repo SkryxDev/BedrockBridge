@@ -51,7 +51,9 @@ object BridgeState {
     }
 
     fun stopped() {
-        if (_ui.value.running) log("Fermato")
+        // Se l'avvio è fallito il servizio si ferma da solo: l'errore deve restare visibile.
+        if (!_ui.value.running) return
+        log("Fermato")
         _ui.value = BridgeUiState()
     }
 
@@ -61,6 +63,8 @@ object BridgeState {
     }
 
     fun log(line: String) {
+        // I controlli periodici ripetono le stesse righe: ne basta una.
+        if (_log.value.lastOrNull()?.endsWith("  $line") == true) return
         val stamped = "${LocalTime.now().format(clock)}  $line"
         _log.update { (it + stamped).takeLast(MAX_LOG_LINES) }
     }
