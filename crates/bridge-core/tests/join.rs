@@ -57,6 +57,8 @@ async fn next_event(events: &mut UnboundedReceiver<HostEvent>) -> HostEvent {
 struct Console {
     socket: UdpSocket,
     host: SocketAddr,
+    /// L'indirizzo che la console propone per il collegamento WebRTC.
+    address: Ipv4Addr,
     sequence: u64,
 }
 
@@ -65,6 +67,7 @@ impl Console {
         Self {
             socket: UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap(),
             host: SocketAddr::from((Ipv4Addr::LOCALHOST, host.port())),
+            address: Ipv4Addr::LOCALHOST,
             sequence: 0,
         }
     }
@@ -108,9 +111,10 @@ impl Console {
 
     /// Entra nel mondo e restituisce la destinazione del trasferimento.
     async fn join(&mut self, world: u64) -> (String, u16) {
-        let media = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let media = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).await.unwrap();
+        let local = SocketAddr::from((self.address, media.local_addr().unwrap().port()));
         let now = Instant::now();
-        let (session, description) = Session::new(media.local_addr().unwrap(), true, now).unwrap();
+        let (session, description) = Session::new(local, true, now).unwrap();
         let (mut connection, offer) = Connection::connect(
             session,
             description,
@@ -280,6 +284,7 @@ async fn senza_broadcast_ci_si_annuncia_scrivendo_alla_console() {
     let mut console = Console {
         socket,
         host: SocketAddr::from((Ipv4Addr::LOCALHOST, host.local_addr().port())),
+        address: Ipv4Addr::LOCALHOST,
         sequence: 0,
     };
     let (world, _) = console.find_world().await;
@@ -308,4 +313,33 @@ async fn un_server_spento_non_viene_annunciato() {
     )
     .await;
     assert!(answer.is_err(), "un server spento non deve comparire");
+}
+
+/// Entra in un host già in funzione, per esempio l'app in un emulatore.
+///
+/// `BRIDGE_HOST` è dove cercarlo (va bene anche un indirizzo di broadcast), `BRIDGE_CONSOLE` è
+/// l'indirizzo a cui l'host può raggiungere questa console.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "richiede un host già in funzione"]
+async fn entra_in_un_host_gia_in_funzione() {
+    let variable = |name| std::env::var(name).unwrap_or_else(|_| panic!("manca {name}"));
+    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).await.unwrap();
+    socket.set_broadcast(true).unwrap();
+    let mut console = Console {
+        socket,
+        host: variable("BRIDGE_HOST").parse().unwrap(),
+        address: variable("BRIDGE_CONSOLE").parse().unwrap(),
+        sequence: 0,
+    };
+    console.send(&Body::Request).await;
+    let mut buffer = [0; 4096];
+    let (_, host) = timeout(LIMIT, console.socket.peek_from(&mut buffer))
+        .await
+        .expect("nessun host ha risposto")
+        .unwrap();
+    console.host = host;
+    let (world, card) = console.find_world().await;
+    println!("trovato «{}» su {host}", card.server_name);
+    let (target, port) = console.join(world).await;
+    println!("trasferita a {target}:{port}");
 }
