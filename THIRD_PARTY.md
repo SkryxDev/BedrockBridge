@@ -1,10 +1,10 @@
-# Codice e dati di terzi
+# Third-party code and data
 
 ## FlowLabsWorks/NetherNetProxy
 
-`crates/bridge-core/src/templates.rs` contiene pacchetti registrati presi da
-[NetherNetProxy](https://github.com/FlowLabsWorks/NetherNetProxy). Dallo stesso progetto viene la sequenza d'ingresso
-riprodotta in `handshake.rs`.
+`crates/bridge-core/src/templates.rs` holds recorded packets taken from
+[NetherNetProxy](https://github.com/FlowLabsWorks/NetherNetProxy). The join sequence reproduced in `handshake.rs` comes
+from the same project.
 
 ```text
 MIT License
@@ -32,6 +32,12 @@ SOFTWARE.
 
 ## michelbb/nethernet
 
-`crates/bridge-core/tests/fixtures/switch-26.70-connectrequest.hex` è una cattura pubblicata in
-[michelbb/nethernet](https://github.com/michelbb/nethernet/tree/fix/1-reliable-lan-packets), licenza
+`crates/bridge-core/tests/fixtures/switch-26.70-connectrequest.hex` is a capture published in
+[michelbb/nethernet](https://github.com/michelbb/nethernet/tree/fix/1-reliable-lan-packets), license
 [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
+## Libraries and font
+
+The libraries inside the apps, with their licenses, are in [legal/libraries.txt](legal/libraries.txt); the apps show the
+same list under Settings → Credits. The font is [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), under the
+[SIL Open Font License](legal/JetBrainsMono-OFL.txt).

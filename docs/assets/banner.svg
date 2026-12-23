@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" role="img" aria-labelledby="t d">
-<title id="t">BedrockBridge</title><desc id="d">Un ponte di blocchi collega una console, un telefono e un server.</desc>
+<title id="t">BedrockBridge</title><desc id="d">A bridge of blocks links a console, a phone and a server.</desc>
 <style>
 .p{animation:go 5s linear infinite}
 .p2{animation-delay:-1.7s}.p3{animation-delay:-3.4s}
@@ -328,7 +328,7 @@
 <rect x="941" y="88" width="9" height="9" fill="#ffb36b"/>
 <rect x="941" y="97" width="9" height="9" fill="#ffb36b"/>
 <rect x="941" y="106" width="45" height="9" fill="#ffb36b"/>
-<text x="640" y="160" text-anchor="middle" font-family="ui-sans-serif,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="23" fill="#d5e2ee">Il tuo server Bedrock nella lista LAN della console. Senza pubblicità.</text>
+<text x="640" y="160" text-anchor="middle" font-family="ui-sans-serif,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="23" fill="#d5e2ee">Your Bedrock server in the console’s LAN list. No ads.</text>
 <rect x="0" y="384" width="1280" height="36" fill="#1b3550"/>
 <rect x="900" y="398" width="32" height="3" fill="#3d6b8f" opacity=".7"/>
 <rect x="700" y="390" width="20" height="3" fill="#3d6b8f" opacity=".7"/>
