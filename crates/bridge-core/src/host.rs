@@ -453,6 +453,7 @@ impl Shared {
                 return Err(JoinError::Offer(error.to_string()));
             }
         };
+        tracing::debug!(console = %from, risposta_da = %local, offerti = ?candidates(&offer.data), "ingresso richiesto");
         for signal in &answered.signals {
             self.send_signal(world, console, signal).await;
         }
@@ -521,8 +522,13 @@ impl Shared {
                 }
                 shared.send(world, &body, target.address).await;
             }
-            if let Some(shared) = shared.upgrade() {
-                shared.state().unconfirmed.remove(&(console, receipt));
+            if let Some(shared) = shared.upgrade()
+                && shared.state().unconfirmed.remove(&(console, receipt))
+            {
+                tracing::debug!(
+                    sequence = receipt.sequence,
+                    "la console non ha confermato la risposta"
+                );
             }
         });
     }
@@ -576,7 +582,10 @@ async fn serve(
                 SessionOutput::Wait(wait) => {
                     wake = Instant::now() + wait.min(Duration::from_secs(1));
                 }
-                SessionOutput::Event(SessionEvent::Ready) => ready = true,
+                SessionOutput::Event(SessionEvent::Ready) => {
+                    tracing::debug!(con = ?connection.remote_addr(), "collegamento WebRTC pronto");
+                    ready = true;
+                }
                 SessionOutput::Event(SessionEvent::Failed) => {
                     // Dopo il trasferimento è la console ad andarsene: è il finale atteso.
                     return match (leave_at, ready) {
@@ -600,12 +609,24 @@ async fn serve(
                             .map_err(|error| JoinError::Protocol(error.to_string()))?;
                     }
                     if handshake.is_transferred() && leave_at.is_none() {
+                        tracing::debug!("trasferimento inviato");
                         leave_at = Some(Instant::now() + LINGER);
                     }
                 }
             }
         }
     }
+}
+
+/// Gli indirizzi proposti dalla console, senza le credenziali che li accompagnano.
+fn candidates(sdp: &str) -> Vec<String> {
+    sdp.lines()
+        .filter_map(|line| line.trim().strip_prefix("a=candidate:"))
+        .filter_map(|line| {
+            let mut fields = line.split(' ').skip(4);
+            Some(format!("{}:{}", fields.next()?, fields.next()?))
+        })
+        .collect()
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {

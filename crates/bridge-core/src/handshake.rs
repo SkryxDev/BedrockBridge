@@ -19,6 +19,7 @@ const CHUNK_RADIUS_UPDATED: u32 = 70;
 const TRANSFER: u32 = 85;
 const PLAYER_INITIALISED: u32 = 113;
 const NETWORK_SETTINGS: u32 = 143;
+const PLAYER_AUTH_INPUT: u32 = 144;
 const ITEM_REGISTRY: u32 = 162;
 const REQUEST_NETWORK_SETTINGS: u32 = 193;
 
@@ -88,7 +89,13 @@ impl Handshake {
     pub fn on_message(&mut self, data: &[u8]) -> Result<Vec<Vec<u8>>, HandshakeError> {
         let mut out = Vec::new();
         for frame in decode_batch(data, self.compressed)? {
-            for reply in self.on_frame(&frame)? {
+            let replies = self.on_frame(&frame)?;
+            let sent: Vec<u32> = replies.iter().flatten().map(|f| f.id).collect();
+            // I movimenti del giocatore arrivano di continuo e non dicono nulla.
+            if frame.id != PLAYER_AUTH_INPUT {
+                tracing::debug!(ricevuto = frame.id, byte = frame.payload.len(), inviati = ?sent, "pacchetto di gioco");
+            }
+            for reply in replies {
                 out.push(encode_batch(&reply, self.compressed));
                 if reply.iter().any(|f| f.id == NETWORK_SETTINGS) {
                     self.compressed = true;
@@ -106,6 +113,7 @@ impl Handshake {
                     .first_chunk()
                     .map(|b| u32::from_be_bytes(*b))
                     .ok_or(HandshakeError::Malformed)?;
+                tracing::debug!(protocollo = protocol, "versione della console");
                 self.protocol = Some(protocol);
                 let mut settings = Frame::template(NETWORK_SETTINGS, templates::NETWORK_SETTINGS);
                 if protocol < PROTOCOL_26_70 {
