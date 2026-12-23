@@ -329,7 +329,8 @@ async fn entra_in_un_host_gia_in_funzione() {
         socket,
         host: variable("BRIDGE_HOST").parse().unwrap(),
         address: variable("BRIDGE_CONSOLE").parse().unwrap(),
-        sequence: 0,
+        // Diversa a ogni prova, altrimenti l'host la prende per una copia della precedente.
+        sequence: std::time::UNIX_EPOCH.elapsed().unwrap().as_millis() as u64,
     };
     console.send(&Body::Request).await;
     let mut buffer = [0; 4096];

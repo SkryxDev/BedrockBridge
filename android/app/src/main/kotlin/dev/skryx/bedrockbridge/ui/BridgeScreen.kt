@@ -1,65 +1,95 @@
 package dev.skryx.bedrockbridge.ui
 
 import android.content.ClipData
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.skryx.bedrockbridge.BridgeUiState
 import dev.skryx.bedrockbridge.R
+import dev.skryx.bedrockbridge.SavedServer
+import dev.skryx.bedrockbridge.Stage
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import uniffi.bridge_ffi.ServerInfo
 
 enum class NetworkNotice { NoWifi, Vpn, PermissionDenied }
+
+/** Ciò che l'utente può fare dalla schermata. */
+class BridgeActions(
+    val onStart: () -> Unit,
+    val onStartSaved: (SavedServer) -> Unit,
+    val onForget: (SavedServer) -> Unit,
+    val onStop: () -> Unit,
+    val onShareLog: (String) -> Unit,
+    val onOpenSettings: () -> Unit,
+)
 
 private const val VISIBLE_LOG_LINES = 80
 
@@ -67,200 +97,261 @@ private const val VISIBLE_LOG_LINES = 80
 fun BridgeScreen(
     state: BridgeUiState,
     log: List<String>,
-    address: String,
+    address: TextFieldState,
     addressError: String?,
+    recent: List<SavedServer>,
     notice: NetworkNotice?,
-    onAddressChange: (String) -> Unit,
-    onStart: () -> Unit,
-    onStop: () -> Unit,
-    onShareLog: (String) -> Unit,
-    onOpenSettings: () -> Unit,
+    actions: BridgeActions,
 ) {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(
-            Modifier.verticalScroll(rememberScrollState()).safeDrawingPadding().imePadding(),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Column(
-                Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                Text(
-                    stringResource(R.string.app_name),
-                    Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                ServerForm(state.running, address, addressError, onAddressChange, onStart, onStop)
-                notice?.let { NetworkCard(it, onOpenSettings) }
-                if (state.running || state.error != null) Progress(state)
-                if (state.server?.secure == false && !state.transferred) {
-                    Note(stringResource(R.string.insecure_body), stringResource(R.string.insecure_title))
-                }
-                Log(log, onShareLog)
-            }
+    val scroll = rememberScrollState()
+    BoxWithConstraints(Modifier.fillMaxSize().background(Night.bedrock)) {
+        val content = @Composable {
+            Content(state, log, address, addressError, recent, notice, actions)
         }
-    }
-}
-
-@Composable
-private fun ServerForm(
-    running: Boolean,
-    address: String,
-    error: String?,
-    onAddressChange: (String) -> Unit,
-    onStart: () -> Unit,
-    onStop: () -> Unit,
-) {
-    val focus = LocalFocusManager.current
-    val submit = { focus.clearFocus(); onStart() }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedTextField(
-            value = address,
-            onValueChange = onAddressChange,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !running,
-            label = { Text(stringResource(R.string.address_label)) },
-            placeholder = { Text(stringResource(R.string.address_hint)) },
-            supportingText = { Text(error ?: stringResource(R.string.address_support)) },
-            isError = error != null,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.None,
-                autoCorrectEnabled = false,
-                keyboardType = KeyboardType.Uri,
-                imeAction = ImeAction.Go,
-            ),
-            keyboardActions = KeyboardActions(onGo = { submit() }),
-        )
-        val size = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-        if (running) {
-            OutlinedButton(onStop, size, shape = MaterialTheme.shapes.medium) {
-                Text(stringResource(R.string.stop))
+        if (maxWidth > maxHeight && maxWidth >= 640.dp) {
+            Row {
+                BridgeScene(state.stage, Modifier.weight(1f).fillMaxHeight())
+                Column(
+                    Modifier.weight(1f).imePadding().verticalScroll(scroll)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Vertical))
+                        .padding(top = 16.dp),
+                ) { content() }
             }
         } else {
-            Button(submit, size, shape = MaterialTheme.shapes.medium) {
-                Text(stringResource(R.string.start))
+            Column(
+                Modifier.imePadding().verticalScroll(scroll),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                BridgeScene(state.stage)
+                Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
+                    content()
+                }
+            }
+            StatusBarShade(scroll)
+        }
+    }
+}
+
+/** Quando la scena scorre via, il testo non deve finire sotto l'orologio. */
+@Composable
+private fun StatusBarShade(scroll: ScrollState) {
+    val scrolled by remember(scroll) { derivedStateOf { scroll.value > 0 } }
+    if (scrolled) {
+        Spacer(
+            Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Night.sky),
+        )
+    }
+}
+
+@Composable
+private fun Content(
+    state: BridgeUiState,
+    log: List<String>,
+    address: TextFieldState,
+    addressError: String?,
+    recent: List<SavedServer>,
+    notice: NetworkNotice?,
+    actions: BridgeActions,
+) {
+    Column(
+        Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        Headline(state)
+        if (!state.running && state.error != null) {
+            Panel(color = Night.onLantern) {
+                Text(
+                    state.error.replaceFirstChar(Char::uppercase),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Night.alarm,
+                )
+            }
+        }
+        notice?.let { Notice(it, actions.onOpenSettings) }
+        AnimatedContent(
+            state.running,
+            transitionSpec = { (fadeIn() + slideInVertically { it / 12 }) togetherWith fadeOut() },
+            label = "comandi",
+        ) { running ->
+            Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                if (running) {
+                    ServerPanel(state.address, state.server)
+                    BlockButton(stringResource(R.string.stop), BlockTone.Stone, actions.onStop, Modifier.fillMaxWidth())
+                } else {
+                    ServerForm(address, addressError, actions.onStart)
+                    if (recent.isNotEmpty()) Recent(recent, actions)
+                }
+            }
+        }
+        if (log.isNotEmpty()) Log(log, actions.onShareLog)
+    }
+}
+
+@Composable
+private fun ServerForm(address: TextFieldState, error: String?, onStart: () -> Unit) {
+    val focus = LocalFocusManager.current
+    val submit = { focus.clearFocus(); onStart() }
+    // Con la tastiera aperta deve restare visibile anche il pulsante, non solo il campo.
+    val form = remember { BringIntoViewRequester() }
+    var editing by remember { mutableStateOf(false) }
+    val keyboard = WindowInsets.ime
+    val density = LocalDensity.current
+    LaunchedEffect(editing) {
+        if (editing) snapshotFlow { keyboard.getBottom(density) }.collectLatest { form.bringIntoView() }
+    }
+    Column(
+        Modifier.bringIntoViewRequester(form).onFocusChanged { editing = it.hasFocus }.padding(bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        AddressSlot(
+            state = address,
+            label = stringResource(R.string.address_label),
+            hint = stringResource(R.string.address_hint),
+            support = stringResource(R.string.address_support),
+            error = error,
+            onSubmit = submit,
+        )
+        BlockButton(stringResource(R.string.start), BlockTone.Lantern, submit, Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun Headline(state: BridgeUiState) {
+    val detail = state.error.orEmpty()
+    val (title, body) = when (state.stage) {
+        Stage.Idle -> stringResource(R.string.idle_title) to stringResource(R.string.idle_body)
+        Stage.Contacting -> stringResource(R.string.contacting_title) to stringResource(R.string.contacting_body)
+        Stage.ServerDown -> stringResource(R.string.down_title) to stringResource(R.string.down_body, detail)
+        Stage.WaitingConsole -> stringResource(R.string.waiting_title) to stringResource(R.string.waiting_body)
+        Stage.ConsoleFound ->
+            stringResource(R.string.found_title) to stringResource(R.string.found_body, state.server?.name.orEmpty())
+        Stage.Joining -> stringResource(R.string.joining_title) to stringResource(R.string.joining_body)
+        Stage.JoinFailed -> stringResource(R.string.failed_title) to stringResource(R.string.failed_body, detail)
+        Stage.Transferred -> stringResource(R.string.transferred_title) to stringResource(R.string.transferred_body)
+    }
+    AnimatedContent(
+        title to body,
+        transitionSpec = { (fadeIn() + slideInVertically { it / 6 }) togetherWith fadeOut() },
+        label = "stato",
+    ) { (shownTitle, shownBody) ->
+        Column(
+            Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(shownTitle, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, color = Night.text)
+            Text(shownBody, style = MaterialTheme.typography.bodyLarge, color = Night.textSoft)
+        }
+    }
+}
+
+@Composable
+private fun ServerPanel(address: String, server: ServerInfo?) {
+    Panel(Modifier.animateContentSize()) {
+        Text(
+            server?.name ?: address,
+            style = MaterialTheme.typography.titleMedium,
+            color = Night.text,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (server != null) {
+            Text(address, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace, color = Night.textSoft)
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(
+                    stringResource(R.string.server_players, server.players, server.maxPlayers),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Night.grass,
+                )
+                Text(
+                    stringResource(R.string.server_version, server.version),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Night.textSoft,
+                )
+            }
+            if (!server.secure) {
+                Text(
+                    stringResource(R.string.server_insecure),
+                    Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Night.lantern,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun NetworkCard(notice: NetworkNotice, onOpenSettings: () -> Unit) {
+private fun Notice(notice: NetworkNotice, onOpenSettings: () -> Unit) {
     val text = when (notice) {
         NetworkNotice.NoWifi -> R.string.network_none
         NetworkNotice.Vpn -> R.string.network_vpn
         NetworkNotice.PermissionDenied -> R.string.permission_denied
     }
-    Note(stringResource(text)) {
+    Panel(color = Night.onLantern) {
+        Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = Night.lanternLight)
         if (notice == NetworkNotice.PermissionDenied) {
-            TextButton(onOpenSettings) { Text(stringResource(R.string.open_settings)) }
+            QuietButton(stringResource(R.string.open_settings), onOpenSettings)
         }
     }
 }
 
 @Composable
-private fun Note(body: String, title: String? = null, action: @Composable () -> Unit = {}) {
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.secondaryContainer,
+private fun Recent(servers: List<SavedServer>, actions: BridgeActions) {
+    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.recent_title),
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.labelMedium,
+            color = Night.textSoft,
+        )
+        servers.forEach { server -> RecentRow(server, actions) }
+    }
+}
+
+@Composable
+private fun RecentRow(server: SavedServer, actions: BridgeActions) {
+    Row(
+        Modifier.fillMaxWidth().background(Night.panel, BlockShape()),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            title?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
-            Text(body, style = MaterialTheme.typography.bodyMedium)
-            action()
-        }
-    }
-}
-
-private enum class StepState { Waiting, Active, Done }
-
-private data class Step(val state: StepState, val title: String, val detail: String? = null)
-
-/** Il percorso della console, dal telefono al server: ogni blocco posato è un passo riuscito. */
-@Composable
-private fun Progress(state: BridgeUiState) {
-    val server = state.server
-    val found = state.console != null
-    val steps = listOf(
-        if (server == null) {
-            Step(StepState.Active, stringResource(R.string.step_server_wait))
-        } else {
-            Step(
-                StepState.Done,
-                stringResource(R.string.step_server),
-                stringResource(
-                    R.string.step_server_detail, server.name, server.version, server.players, server.maxPlayers,
-                ),
-            )
-        },
-        when {
-            found -> Step(StepState.Done, stringResource(R.string.step_console), state.console)
-            server == null -> Step(StepState.Waiting, stringResource(R.string.step_console_wait))
-            else -> Step(
-                StepState.Active,
-                stringResource(R.string.step_console_wait),
-                stringResource(R.string.step_console_hint),
-            )
-        },
-        when {
-            state.transferred -> Step(StepState.Done, stringResource(R.string.step_join))
-            state.joining -> Step(StepState.Active, stringResource(R.string.step_joining))
-            found -> Step(StepState.Active, stringResource(R.string.step_join_wait))
-            else -> Step(StepState.Waiting, stringResource(R.string.step_join))
-        },
-        if (state.transferred) {
-            Step(StepState.Done, stringResource(R.string.step_transfer), stringResource(R.string.step_transfer_hint))
-        } else {
-            Step(StepState.Waiting, stringResource(R.string.step_transfer))
-        },
-    )
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
-            state.error?.let {
-                Text(
-                    it.replaceFirstChar(Char::uppercase),
-                    Modifier.padding(bottom = if (state.running) 16.dp else 0.dp),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            if (state.running) steps.forEachIndexed { index, step -> StepRow(step, index == steps.lastIndex) }
-        }
-    }
-}
-
-@Composable
-private fun StepRow(step: Step, last: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    val block = when (step.state) {
-        StepState.Waiting -> colors.outlineVariant
-        StepState.Active -> colors.secondary
-        StepState.Done -> colors.tertiary
-    }
-    Row(Modifier.height(IntrinsicSize.Min)) {
-        Column(Modifier.fillMaxHeight().width(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(5.dp))
-            Box(Modifier.size(14.dp).background(block))
-            if (!last) {
-                val laid = if (step.state == StepState.Done) colors.tertiary else colors.outlineVariant
-                Box(Modifier.weight(1f).width(4.dp).background(laid))
-            }
-        }
-        Column(Modifier.padding(start = 14.dp, bottom = if (last) 0.dp else 18.dp)) {
+        Column(
+            Modifier
+                .weight(1f)
+                .clickable(
+                    onClickLabel = stringResource(R.string.recent_start, server.name),
+                    role = Role.Button,
+                ) { actions.onStartSaved(server) }
+                .padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
+        ) {
             Text(
-                step.title,
+                server.name,
                 style = MaterialTheme.typography.titleMedium,
-                color = if (step.state == StepState.Waiting) colors.onSurfaceVariant else colors.onSurface,
+                color = Night.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            step.detail?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            Text(
+                server.address,
+                style = MaterialTheme.typography.bodyMedium,
+                fontFamily = FontFamily.Monospace,
+                color = Night.textSoft,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        val remove = stringResource(R.string.recent_remove, server.name)
+        Box(
+            Modifier.size(56.dp)
+                .clickable(role = Role.Button) { actions.onForget(server) }
+                .semantics { contentDescription = remove },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(14.dp)) {
+                val dot = size.width / 7
+                for (step in 0 until 7) {
+                    drawRect(Night.textSoft, Offset(step * dot, step * dot), Size(dot, dot))
+                    drawRect(Night.textSoft, Offset((6 - step) * dot, step * dot), Size(dot, dot))
+                }
             }
         }
     }
@@ -270,6 +361,7 @@ private fun StepRow(step: Step, last: Boolean) {
 private fun Log(lines: List<String>, onShare: (String) -> Unit) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
+    var open by rememberSaveable { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) {
         if (copied) {
@@ -277,41 +369,43 @@ private fun Log(lines: List<String>, onShare: (String) -> Unit) {
             copied = false
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val text = lines.joinToString("\n")
+    Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.log_title),
                 Modifier.weight(1f).semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
+                color = Night.text,
             )
-            if (lines.isNotEmpty()) {
-                val text = lines.joinToString("\n")
-                TextButton({
-                    scope.launch {
-                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("BedrockBridge", text)))
-                        copied = true
-                    }
-                }) { Text(stringResource(if (copied) R.string.log_copied else R.string.log_copy)) }
-                TextButton({ onShare(text) }) { Text(stringResource(R.string.log_share)) }
+            // Il testo si allinea al bordo, l'area di tocco sporge.
+            Row(Modifier.offset(x = 10.dp)) {
+                QuietButton(stringResource(if (open) R.string.log_hide else R.string.log_show), { open = !open })
+                QuietButton(
+                    stringResource(if (copied) R.string.log_copied else R.string.log_copy),
+                    {
+                        scope.launch {
+                            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("BedrockBridge", text)))
+                            copied = true
+                        }
+                    },
+                )
+                QuietButton(stringResource(R.string.log_share), { onShare(text) })
             }
         }
         Text(
-            stringResource(if (lines.isEmpty()) R.string.log_empty else R.string.log_privacy),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            stringResource(R.string.log_privacy),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Night.textSoft,
         )
-        if (lines.isNotEmpty()) {
-            Surface(
-                Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ) {
+        if (open) {
+            Panel(Modifier.padding(top = 8.dp), color = Night.slot) {
                 SelectionContainer {
                     Text(
                         lines.takeLast(VISIBLE_LOG_LINES).joinToString("\n"),
-                        Modifier.padding(12.dp),
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Monospace,
+                        color = Night.textSoft,
                     )
                 }
             }

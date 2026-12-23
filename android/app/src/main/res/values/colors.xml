@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="window">#F4F6F9</color>
+    <color name="night">#121A2B</color>
+    <color name="bedrock">#10151F</color>
     <color name="icon_background">#1B2A3F</color>
 </resources>

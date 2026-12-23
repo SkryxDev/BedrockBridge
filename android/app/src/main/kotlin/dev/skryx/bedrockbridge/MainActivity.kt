@@ -3,20 +3,26 @@ package dev.skryx.bedrockbridge
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.skryx.bedrockbridge.ui.BridgeActions
 import dev.skryx.bedrockbridge.ui.BridgeScreen
 import dev.skryx.bedrockbridge.ui.BridgeTheme
 import dev.skryx.bedrockbridge.ui.NetworkNotice
@@ -25,8 +31,11 @@ import uniffi.bridge_ffi.normalizeAddress
 
 class MainActivity : ComponentActivity() {
     private val preferences by lazy { getSharedPreferences("bridge", MODE_PRIVATE) }
-    private var address by mutableStateOf("")
-    private var addressError by mutableStateOf<String?>(null)
+    private val history by lazy { ServerHistory(preferences) }
+    private lateinit var address: TextFieldState
+
+    /** L'ultimo indirizzo rifiutato e il perché: vale finché il testo non cambia. */
+    private var rejected by mutableStateOf<Pair<String, String>?>(null)
     private var notice by mutableStateOf<NetworkNotice?>(null)
     private var pending: String? = null
 
@@ -37,26 +46,37 @@ class MainActivity : ComponentActivity() {
             if (canUseLocalNetwork()) server?.let(::launchService) else notice = NetworkNotice.PermissionDenied
         }
 
+    private val actions = BridgeActions(
+        onStart = ::start,
+        onStartSaved = { address.setTextAndPlaceCursorAtEnd(it.address); start() },
+        onForget = { history.forget(it) },
+        onStop = { BridgeService.stop(this) },
+        onShareLog = ::shareLog,
+        onOpenSettings = ::openSettings,
+    )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        address = savedInstanceState?.getString(KEY_ADDRESS)
-            ?: preferences.getString(KEY_ADDRESS, "").orEmpty()
+        // L'app è solo scura: le icone di sistema restano chiare qualunque sia il tema del telefono.
+        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
+        address = TextFieldState(
+            savedInstanceState?.getString(KEY_ADDRESS) ?: preferences.getString(KEY_ADDRESS, "").orEmpty(),
+        )
         setContent {
             val state by BridgeState.ui.collectAsStateWithLifecycle()
             val log by BridgeState.log.collectAsStateWithLifecycle()
+            LaunchedEffect(state.address, state.server?.name) {
+                state.server?.let { history.remember(SavedServer(state.address, it.name)) }
+            }
             BridgeTheme {
                 BridgeScreen(
                     state = state,
                     log = log,
                     address = address,
-                    addressError = addressError,
+                    addressError = rejected?.takeIf { (input, _) -> address.text.contentEquals(input) }?.second,
+                    recent = history.servers,
                     notice = notice,
-                    onAddressChange = { address = it; addressError = null },
-                    onStart = ::start,
-                    onStop = { BridgeService.stop(this) },
-                    onShareLog = ::shareLog,
-                    onOpenSettings = ::openSettings,
+                    actions = actions,
                 )
             }
         }
@@ -70,17 +90,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(KEY_ADDRESS, address)
+        outState.putString(KEY_ADDRESS, address.text.toString())
     }
 
     private fun start() {
+        val input = address.text.toString()
         val server = try {
-            normalizeAddress(address)
+            normalizeAddress(input)
         } catch (error: BridgeException) {
-            addressError = error.message
+            rejected = input to error.message.orEmpty()
             return
         }
-        address = server
+        address.setTextAndPlaceCursorAtEnd(server)
         preferences.edit { putString(KEY_ADDRESS, server) }
         notice = checkNetwork()
 

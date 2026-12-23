@@ -1,70 +1,92 @@
 package dev.skryx.bedrockbridge.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 
-// Gli stessi colori del banner: notte, pietra, legno al tramonto, erba.
-private val Light = lightColorScheme(
-    primary = Color(0xFF23405A),
-    onPrimary = Color.White,
-    secondary = Color(0xFF9A5A1E),
-    onSecondary = Color.White,
-    tertiary = Color(0xFF1F7A57),
-    onTertiary = Color.White,
-    background = Color(0xFFF4F6F9),
-    onBackground = Color(0xFF172233),
-    surface = Color(0xFFF4F6F9),
-    onSurface = Color(0xFF172233),
-    onSurfaceVariant = Color(0xFF4A586C),
-    surfaceContainer = Color.White,
-    surfaceContainerHigh = Color(0xFFE8EDF3),
-    secondaryContainer = Color(0xFFFFE6CF),
-    onSecondaryContainer = Color(0xFF4A2A0A),
-    error = Color(0xFFB3261E),
-    outline = Color(0xFF7B889A),
-    outlineVariant = Color(0xFFCBD4DF),
+/** Il lato di un pixel della scena: anche angoli e bordi dei comandi stanno su questa griglia. */
+val Pixel: Dp = 4.dp
+
+/** I colori del banner, visti di notte. */
+object Night {
+    val sky = Color(0xFF121A2B)
+    val bedrock = Color(0xFF10151F)
+    val slot = Color(0xFF090D14)
+    val panel = Color(0xFF1B2433)
+    val panelLight = Color(0xFF2D3A4E)
+    val panelDark = Color(0xFF0A0E16)
+    val text = Color(0xFFEEF3F8)
+    val textSoft = Color(0xFFA7B4C5)
+    val lantern = Color(0xFFFFB36B)
+    val lanternLight = Color(0xFFFFD9A8)
+    val lanternDark = Color(0xFFA9612B)
+    val onLantern = Color(0xFF2E1804)
+    val grass = Color(0xFF7ED3B1)
+    val alarm = Color(0xFFFF9C8F)
+}
+
+private val Colors = darkColorScheme(
+    primary = Night.lantern,
+    onPrimary = Night.onLantern,
+    secondary = Night.grass,
+    background = Night.bedrock,
+    onBackground = Night.text,
+    surface = Night.bedrock,
+    onSurface = Night.text,
+    onSurfaceVariant = Night.textSoft,
+    surfaceContainer = Night.panel,
+    error = Night.alarm,
+    outline = Night.panelLight,
 )
 
-private val Dark = darkColorScheme(
-    primary = Color(0xFFFFB36B),
-    onPrimary = Color(0xFF3B2106),
-    secondary = Color(0xFFFFB36B),
-    onSecondary = Color(0xFF3B2106),
-    tertiary = Color(0xFF6FD3A9),
-    onTertiary = Color(0xFF06301F),
-    background = Color(0xFF111827),
-    onBackground = Color(0xFFE6ECF3),
-    surface = Color(0xFF111827),
-    onSurface = Color(0xFFE6ECF3),
-    onSurfaceVariant = Color(0xFFA9B6C6),
-    surfaceContainer = Color(0xFF1B2638),
-    surfaceContainerHigh = Color(0xFF263449),
-    secondaryContainer = Color(0xFF4A3017),
-    onSecondaryContainer = Color(0xFFFFDDBB),
-    error = Color(0xFFFFB4AB),
-    outline = Color(0xFF74849A),
-    outlineVariant = Color(0xFF35455C),
+private val Type = Typography(
+    headlineMedium = TextStyle(fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.01).em),
+    titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 24.sp),
+    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
+    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
+    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 18.sp),
+    labelLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 24.sp),
+    labelMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
 )
 
-// Angoli appena smussati: blocchi, non pillole.
-private val Blocks = Shapes(
-    small = RoundedCornerShape(4.dp),
-    medium = RoundedCornerShape(6.dp),
-    large = RoundedCornerShape(8.dp),
-)
+/** Un rettangolo a cui manca un pixel per angolo: l'unica curva permessa in un mondo a blocchi. */
+class BlockShape(private val step: Dp = Pixel) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Generic(blockPath(size, with(density) { step.toPx() }))
+}
+
+fun blockPath(size: Size, step: Float): Path = Path().apply {
+    val (w, h) = size
+    moveTo(step, 0f)
+    lineTo(w - step, 0f)
+    lineTo(w - step, step)
+    lineTo(w, step)
+    lineTo(w, h - step)
+    lineTo(w - step, h - step)
+    lineTo(w - step, h)
+    lineTo(step, h)
+    lineTo(step, h - step)
+    lineTo(0f, h - step)
+    lineTo(0f, step)
+    lineTo(step, step)
+    close()
+}
 
 @Composable
 fun BridgeTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) Dark else Light,
-        shapes = Blocks,
-        content = content,
-    )
+    MaterialTheme(colorScheme = Colors, typography = Type, content = content)
 }

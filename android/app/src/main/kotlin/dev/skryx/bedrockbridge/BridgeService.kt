@@ -1,5 +1,6 @@
 package dev.skryx.bedrockbridge
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -46,7 +47,8 @@ class BridgeService : Service() {
             this,
             NOTIFICATION_ID,
             notification(address),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
+            // Prima di Android 10 il tipo non esisteva e questo valore viene ignorato.
+            @SuppressLint("InlinedApi") ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
         )
         inTurn { start(address) }
         return START_NOT_STICKY
@@ -56,6 +58,7 @@ class BridgeService : Service() {
         release()
         val network = LocalNetwork(this)
         BridgeState.started(
+            address,
             listOf("BedrockBridge ${BuildConfig.VERSION_NAME}, core ${coreVersion()}") + network.describe(),
         )
         network.use(network.home())
@@ -112,7 +115,7 @@ class BridgeService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(getString(R.string.notification_title))
-            .setContentText(getString(R.string.notification_text, address))
+            .setContentText(address)
             .setContentIntent(open)
             .setOngoing(true)
             .build()

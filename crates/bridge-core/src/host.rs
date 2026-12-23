@@ -408,19 +408,23 @@ impl Shared {
                 server: server.clone(),
                 console: address,
             });
-            let result = shared.join(world, console, from, signal, signals).await;
-            shared.state().joins.remove(&key);
-            shared.emit(match result {
-                Ok(()) => HostEvent::Transferred {
-                    server,
+            let transferred = || {
+                shared.emit(HostEvent::Transferred {
+                    server: server.clone(),
                     console: address,
-                },
-                Err(reason) => HostEvent::JoinFailed {
+                });
+            };
+            let result = shared
+                .join(world, console, from, signal, signals, transferred)
+                .await;
+            shared.state().joins.remove(&key);
+            if let Err(reason) = result {
+                shared.emit(HostEvent::JoinFailed {
                     server,
                     console: address,
                     reason,
-                },
-            });
+                });
+            }
         });
     }
 
@@ -431,6 +435,7 @@ impl Shared {
         from: SocketAddr,
         offer: Signal,
         signals: mpsc::UnboundedReceiver<Signal>,
+        on_transfer: impl Fn(),
     ) -> Result<(), JoinError> {
         let io_error = |error: io::Error| JoinError::Io(error.to_string());
         let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))
@@ -462,7 +467,7 @@ impl Shared {
         let handshake = Handshake::new(server.host.clone(), server.port);
         let result = tokio::time::timeout(
             JOIN_WITHIN,
-            serve(socket, answered.connection, handshake, signals),
+            serve(socket, answered.connection, handshake, signals, on_transfer),
         )
         .await
         .unwrap_or(Err(JoinError::Interrupted));
@@ -540,6 +545,7 @@ async fn serve(
     mut connection: Connection,
     mut handshake: Handshake,
     mut signals: mpsc::UnboundedReceiver<Signal>,
+    on_transfer: impl Fn(),
 ) -> Result<(), JoinError> {
     let mut buffer = vec![0; 65_535];
     let mut wake = Instant::now();
@@ -610,6 +616,7 @@ async fn serve(
                     }
                     if handshake.is_transferred() && leave_at.is_none() {
                         tracing::debug!("trasferimento inviato");
+                        on_transfer();
                         leave_at = Some(Instant::now() + LINGER);
                     }
                 }

@@ -9,14 +9,29 @@ import kotlinx.coroutines.flow.update
 import uniffi.bridge_ffi.BridgeEvent
 import uniffi.bridge_ffi.ServerInfo
 
+/** A che punto è il viaggio della console. */
+enum class Stage { Idle, Contacting, ServerDown, WaitingConsole, ConsoleFound, Joining, JoinFailed, Transferred }
+
 data class BridgeUiState(
     val running: Boolean = false,
+    val address: String = "",
     val server: ServerInfo? = null,
     val console: String? = null,
     val joining: Boolean = false,
     val transferred: Boolean = false,
     val error: String? = null,
-)
+) {
+    val stage: Stage
+        get() = when {
+            !running -> Stage.Idle
+            joining -> Stage.Joining
+            server == null -> if (error == null) Stage.Contacting else Stage.ServerDown
+            error != null -> Stage.JoinFailed
+            transferred -> Stage.Transferred
+            console != null -> Stage.ConsoleFound
+            else -> Stage.WaitingConsole
+        }
+}
 
 /** Stato condiviso tra il servizio, che lo aggiorna, e la schermata, che lo mostra. */
 object BridgeState {
@@ -29,15 +44,15 @@ object BridgeState {
     private val _log = MutableStateFlow<List<String>>(emptyList())
     val log: StateFlow<List<String>> = _log.asStateFlow()
 
-    fun started(header: List<String>) {
+    fun started(address: String, header: List<String>) {
         _log.value = emptyList()
         header.forEach(::log)
-        _ui.value = BridgeUiState(running = true)
+        _ui.value = BridgeUiState(running = true, address = address)
     }
 
     fun stopped() {
         if (_ui.value.running) log("Fermato")
-        _ui.update { it.copy(running = false, joining = false) }
+        _ui.value = BridgeUiState()
     }
 
     fun failed(message: String) {
