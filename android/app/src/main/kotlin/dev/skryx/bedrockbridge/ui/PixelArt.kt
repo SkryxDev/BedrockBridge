@@ -1,8 +1,19 @@
 package dev.skryx.bedrockbridge.ui
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /** Una tela in cui un'unità è un pixel del disegno, da ingrandire senza sfumature. */
 internal class PixelBuffer private constructor(
@@ -47,7 +58,7 @@ internal fun mix(from: Int, to: Int, amount: Float): Int {
 }
 
 /** Le lettere di «BedrockBridge», le stesse del banner. */
-internal val Letters: Map<Char, List<String>> = mapOf(
+private val Letters: Map<Char, List<String>> = mapOf(
     'B' to listOf("####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."),
     'E' to listOf("#####", "#....", "#....", "####.", "#....", "#....", "#####"),
     'D' to listOf("####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."),
@@ -67,3 +78,60 @@ internal val CheckMark = listOf(
     ".###...",
     "..#....",
 )
+
+internal val ServerIcon = listOf(
+    "#########",
+    "#......##",
+    "#########",
+    ".........",
+    "#########",
+    "#......##",
+    "#########",
+)
+
+internal val ConsoleIcon = listOf(
+    "###########",
+    "#.........#",
+    "#.####..#.#",
+    "#.........#",
+    "###########",
+)
+
+internal val PadIcon = listOf(
+    "..#.....#..",
+    ".#########.",
+    "###.###.###",
+    "##...##.###",
+    "###.###.###",
+    "####...####",
+    "##.......##",
+)
+
+/** Un motivo a pixel come icona. */
+@Composable
+fun PixelIcon(rows: List<String>, color: Color, modifier: Modifier = Modifier, pixel: Dp = 2.dp) {
+    Canvas(modifier.size(pixel * rows.first().length, pixel * rows.size)) { motif(rows, 0f, 0f, size.height / rows.size, color) }
+}
+
+/** Il nome dell'app come sul banner: ogni lettera ha uno spessore sotto. */
+@Composable
+fun Wordmark(modifier: Modifier = Modifier, pixel: Dp = 3.dp) {
+    val letters = remember { "BEDROCKBRIDGE".map(Letters::getValue) }
+    Canvas(modifier.size(pixel * (letters.size * 6 - 1), pixel * 8)) {
+        val dot = size.height / 8
+        letters.forEachIndexed { index, rows ->
+            val warm = index >= 7
+            motif(rows, index * 6 * dot, dot, dot, if (warm) Color(0xFFA9612B) else Color(0xFF8093AB))
+            motif(rows, index * 6 * dot, 0f, dot, if (warm) Night.lantern else Color(0xFFF4F7FA))
+        }
+    }
+}
+
+private fun DrawScope.motif(rows: List<String>, x: Float, y: Float, dot: Float, color: Color) {
+    rows.forEachIndexed { row, line ->
+        // Un tratto unico per ogni fila di pixel vicini, così non restano fessure.
+        Regex("#+").findAll(line).forEach { run ->
+            drawRect(color, Offset(x + run.range.first * dot, y + row * dot), Size(run.value.length * dot, dot))
+        }
+    }
+}

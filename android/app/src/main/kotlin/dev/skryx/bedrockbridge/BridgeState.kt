@@ -10,7 +10,7 @@ import uniffi.bridge_ffi.BridgeEvent
 import uniffi.bridge_ffi.ServerInfo
 
 /** A che punto è il viaggio della console. */
-enum class Stage { Idle, Contacting, ServerDown, WaitingConsole, ConsoleFound, Joining, JoinFailed, Transferred }
+enum class Stage { Idle, StartFailed, Contacting, ServerDown, WaitingConsole, ConsoleFound, Joining, JoinFailed, Transferred }
 
 data class BridgeUiState(
     val running: Boolean = false,
@@ -23,7 +23,7 @@ data class BridgeUiState(
 ) {
     val stage: Stage
         get() = when {
-            !running -> Stage.Idle
+            !running -> if (error == null) Stage.Idle else Stage.StartFailed
             joining -> Stage.Joining
             server == null -> if (error == null) Stage.Contacting else Stage.ServerDown
             error != null -> Stage.JoinFailed
@@ -44,6 +44,11 @@ object BridgeState {
     private val _log = MutableStateFlow<List<String>>(emptyList())
     val log: StateFlow<List<String>> = _log.asStateFlow()
 
+    /** Play premuto: la schermata risponde subito, il servizio arriva un attimo dopo. */
+    fun opening(address: String) {
+        _ui.value = BridgeUiState(running = true, address = address)
+    }
+
     fun started(address: String, header: List<String>) {
         _log.value = emptyList()
         header.forEach(::log)
@@ -56,6 +61,9 @@ object BridgeState {
         log("Fermato")
         _ui.value = BridgeUiState()
     }
+
+    /** Chi usa l'app ha letto perché l'avvio non è riuscito. */
+    fun dismissed() = _ui.update { if (it.running) it else BridgeUiState() }
 
     fun failed(message: String) {
         log("Errore: $message")

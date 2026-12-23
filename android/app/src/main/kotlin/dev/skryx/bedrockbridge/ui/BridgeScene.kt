@@ -1,14 +1,13 @@
 package dev.skryx.bedrockbridge.ui
 
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -25,6 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -37,29 +37,39 @@ import kotlinx.coroutines.delay
 private const val TICK_MS = 70L
 private const val LAY_BRIDGE_MS = 1_100
 
+/** Il lato di un pixel nelle scene e nei paesaggi. */
+val PixelSize = 3.5.dp
+
+/** L'inquadratura, in pixel della scena: quanto cielo, quanta roccia, a che altezza la luna. */
+enum class SceneFrame(val sky: Int, val rock: Int, val moon: Int) {
+    Panel(sky = 34, rock = 5, moon = 6),
+    Page(sky = 42, rock = 8, moon = 12),
+
+    /** Dentro un riquadro: la roccia arriva al bordo invece di sfumare nello sfondo. */
+    Card(sky = 30, rock = 3, moon = 5),
+}
+
 /**
  * La scena del banner, viva: il ponte si costruisce man mano che i passi riescono. A destra quando
  * il server risponde, a sinistra quando il telefono trova la console.
  */
 @Composable
-fun BridgeScene(stage: Stage, modifier: Modifier = Modifier) {
+fun BridgeScene(stage: Stage, frame: SceneFrame, modifier: Modifier = Modifier) {
+    val lay = if (LocalAnimations.current) tween<Float>(LAY_BRIDGE_MS, easing = LinearEasing) else snap()
     val serverSide by animateFloatAsState(
-        if (stage.serverReached) 1f else 0f, tween(LAY_BRIDGE_MS, easing = LinearEasing), label = "server",
+        if (stage.serverReached) 1f else 0f, lay, label = "server",
     )
     val consoleSide by animateFloatAsState(
-        if (stage.consoleReached) 1f else 0f, tween(LAY_BRIDGE_MS, easing = LinearEasing), label = "console",
+        if (stage.consoleReached) 1f else 0f, lay, label = "console",
     )
     val tick by rememberTicks()
     val density = LocalDensity.current
-    val inset = WindowInsets.statusBars.getTop(density)
     val description = stringResource(R.string.scene_description)
 
     BoxWithConstraints(modifier.fillMaxWidth().semantics { contentDescription = description }) {
         val width = constraints.maxWidth
-        val unit = with(density) { Pixel.roundToPx() }.coerceAtMost(width / Scene.MIN_COLUMNS).coerceAtLeast(1)
-        val scene = remember(width, unit, inset) {
-            Scene(columns = (width + unit - 1) / unit, skyInset = (inset + unit - 1) / unit)
-        }
+        val unit = with(density) { PixelSize.roundToPx() }.coerceAtMost(width / Scene.MIN_COLUMNS).coerceAtLeast(1)
+        val scene = remember(width, unit, frame) { Scene(columns = (width + unit - 1) / unit, frame) }
         Canvas(Modifier.fillMaxWidth().height(with(density) { (scene.rows * unit).toDp() })) {
             drawImage(
                 scene.render(stage, serverSide, consoleSide, tick),
@@ -76,7 +86,9 @@ fun BridgeScene(stage: Stage, modifier: Modifier = Modifier) {
 private fun rememberTicks(): State<Int> {
     val ticks = remember { mutableIntStateOf(0) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(lifecycle) {
+    val animations = LocalAnimations.current
+    LaunchedEffect(lifecycle, animations) {
+        if (!animations) return@LaunchedEffect
         if (currentCoroutineContext()[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
@@ -98,10 +110,6 @@ private object Ink {
     val star = rgb(0xDBE7F3)
     val moon = rgb(0xE9EEF3)
     val crater = rgb(0xC3CDD8)
-    val titleLight = rgb(0xF4F7FA)
-    val titleWarm = rgb(0xFFB36B)
-    val titleLightSide = rgb(0x8093AB)
-    val titleWarmSide = rgb(0xA9612B)
     val stone = intArrayOf(rgb(0x39465A), rgb(0x334053), rgb(0x3F4D62), rgb(0x2E3A4C))
     val stoneTop = rgb(0x4C5B72)
     val grass = rgb(0x4FAE8B)
@@ -122,21 +130,19 @@ private object Ink {
 }
 
 /** Tutte le misure sono in pixel della scena; [cx] è la colonna del telefono, [deck] il piano del ponte. */
-private class Scene(val columns: Int, skyInset: Int) {
+private class Scene(val columns: Int, private val frame: SceneFrame) {
     private val cx = columns / 2
-    private val title = skyInset + 5
-    private val deck = title + 40
+    private val deck = frame.sky
     private val bedrock = deck + 4 * BLOCK
-    val rows = bedrock + 2 * BLOCK
+    val rows = bedrock + frame.rock
 
     private val random = Random(7)
     private val stars = List(columns / 2) {
         Star(random.nextInt(columns), random.nextInt(deck - 14), random.nextInt(64), 0.3f + random.nextInt(3) * 0.2f)
     }.filterNot { (x, y) ->
-        val behindTitle = y in title - 2..title + 9 && x in cx - 42..cx + 42
-        val behindMoon = y in title + 11..title + 22 && x in cx - 27..cx - 15
+        val behindMoon = y in frame.moon - 2..frame.moon + 9 && x in cx - 27..cx - 15
         val behindThings = y >= deck - 23 && (x in cx - 8..cx + 8 || y >= deck - 17)
-        behindTitle || behindMoon || behindThings
+        behindMoon || behindThings
     }
     private val ripples = List(8) {
         Ripple(random.nextInt(18), bedrock - 1 - random.nextInt(5), 3 + random.nextInt(5), random.nextInt(40))
@@ -144,7 +150,6 @@ private class Scene(val columns: Int, skyInset: Int) {
     private val backdrop = PixelBuffer(columns, rows).apply {
         sky()
         moon()
-        wordmark()
         rect(0, bedrock - WATER, columns, WATER, Ink.water)
         land()
         bedrock()
@@ -186,25 +191,12 @@ private class Scene(val columns: Int, skyInset: Int) {
 
     private fun PixelBuffer.moon() {
         val x = cx - 24
-        val y = title + 13
+        val y = frame.moon
         rect(x - 1, y - 1, 9, 9, Ink.moon, 0.08f)
         rect(x, y, 7, 7, Ink.moon)
         rect(x + 1, y + 1, 2, 2, Ink.crater)
         rect(x + 4, y + 3, 2, 2, Ink.crater)
         dot(x + 2, y + 5, Ink.crater)
-    }
-
-    private fun PixelBuffer.wordmark() {
-        val text = "BEDROCKBRIDGE"
-        val start = cx - (text.length * 6 - 1) / 2
-        text.forEachIndexed { index, letter ->
-            val x = start + index * 6
-            val rows = Letters.getValue(letter)
-            val warm = index >= 7
-            // Ogni lettera ha uno spessore sotto, come i pulsanti.
-            glyph(x, title + 1, rows, if (warm) Ink.titleWarmSide else Ink.titleLightSide)
-            glyph(x, title, rows, if (warm) Ink.titleWarm else Ink.titleLight)
-        }
     }
 
     private fun PixelBuffer.block(x: Int, y: Int, grass: Boolean = false) {
@@ -232,11 +224,11 @@ private class Scene(val columns: Int, skyInset: Int) {
 
     private fun PixelBuffer.bedrock() {
         val floor = Night.bedrock.toArgb()
-        for (y in 0 until 2 * BLOCK) {
+        for (y in 0 until frame.rock) {
             var x = 0
             while (x < columns) {
                 val run = 1 + random.nextInt(3)
-                val fades = random.nextFloat() < (y - 2) / (2f * BLOCK - 3)
+                val fades = frame != SceneFrame.Card && random.nextFloat() < (y - 1) / (frame.rock - 2f)
                 rect(x, bedrock + y, run, 1, if (fades) floor else Ink.bedrock.random(random))
                 x += run
             }

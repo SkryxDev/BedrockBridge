@@ -2,51 +2,149 @@
 <resources>
     <string name="app_name">BedrockBridge</string>
     <string name="scene_description">Un ponte di blocchi tra la console, il telefono e il server</string>
+    <string name="back">Indietro</string>
+    <string name="close">Chiudi</string>
 
-    <string name="idle_title">Scegli un server</string>
-    <string name="idle_body">Comparirà tra le partite LAN della console finché non premi Ferma.</string>
-    <string name="contacting_title">Contatto il server</string>
-    <string name="contacting_body">Controllo che sia acceso e raggiungibile.</string>
-    <string name="down_title">Il server non risponde</string>
-    <string name="down_body">%1$s Continuo a riprovare da solo.</string>
-    <string name="waiting_title">Ora tocca alla console</string>
-    <string name="waiting_body">Apri Minecraft e vai alla lista delle partite LAN. Telefono e console devono essere sulla stessa rete.</string>
-    <string name="found_title">Console trovata</string>
-    <string name="found_body">Scegli «%1$s» tra le partite LAN.</string>
-    <string name="joining_title">La console sta entrando</string>
-    <string name="joining_body">Ancora un attimo.</string>
-    <string name="failed_title">La console non è entrata</string>
-    <string name="failed_body">%1$s Riprova dalla console. Se succede ancora, manda il registro a chi ti ha dato l\'app.</string>
-    <string name="transferred_title">Console mandata al server</string>
-    <string name="transferred_body">Se stai già giocando puoi chiudere l\'app. Se la console mostra un errore, manda il registro a chi ti ha dato l\'app.</string>
+    <!-- Lista -->
+    <string name="list_title">I tuoi server</string>
+    <string name="list_hint">Tieni premuto un server per modificarlo.</string>
+    <string name="empty_title">Aggiungi il primo server</string>
+    <string name="empty_body">Basta l\'indirizzo. Poi premi play e il server compare tra le partite LAN della Xbox.</string>
+    <string name="card_play">Portaci la Xbox</string>
+    <string name="card_reopen">Mostra a che punto è</string>
+    <string name="card_menu">Modifica</string>
+    <string name="status_active">Ponte attivo</string>
+    <string name="status_players">%1$d/%2$d in gioco</string>
+    <string name="status_offline">Non risponde</string>
+    <string name="status_checking">Controllo…</string>
 
-    <string name="address_label">Indirizzo del server</string>
-    <string name="address_hint">play.esempio.it:19132</string>
-    <string name="address_support">Se non scrivi la porta uso 19132.</string>
-    <string name="start">Avvia</string>
+    <!-- Aggiungere e modificare -->
+    <string name="add_title">Aggiungi un server</string>
+    <string name="add_untitled">Nuovo server</string>
+    <string name="add_confirm">Aggiungi</string>
+    <string name="add_note">Il nome lo prende dal server, lo sfondo lo sceglie l\'app. Puoi cambiarli quando vuoi.</string>
+    <string name="add_already_there">questo server è già nella lista</string>
+    <string name="edit_untitled">Senza nome</string>
+    <string name="edit_confirm">Salva</string>
+    <string name="edit_note">Il nome che scrivi si vede solo qui. Tra le partite LAN della Xbox resta quello del server.</string>
+    <string name="name_label">Nome</string>
+    <string name="name_hint">Quello del server</string>
+    <string name="address_label">Indirizzo</string>
+    <string name="address_hint">play.esempio.it</string>
+    <string name="port_label">Porta</string>
+    <string name="port_note">Se lasci vuota la porta uso 19132, quella standard.</string>
+    <string name="found_nothing_yet">Scrivi l\'indirizzo qui sotto</string>
+    <string name="found_searching">Lo cerco…</string>
+    <string name="found_online">Trovato: %1$d/%2$d in gioco</string>
+
+    <!-- Tenendo premuto un server -->
+    <string name="menu_edit">Modifica</string>
+    <string name="menu_edit_detail">Nome, indirizzo e porta</string>
+    <string name="menu_background">Cambia sfondo</string>
+    <string name="menu_background_detail">Un paesaggio o una tua foto</string>
+    <string name="menu_remove">Togli dalla lista</string>
+    <string name="remove_title">Tolgo %1$s dalla lista?</string>
+    <string name="remove_detail">Il server non cambia, puoi aggiungerlo di nuovo quando vuoi.</string>
+    <string name="remove_keep">Tienilo</string>
+    <string name="remove_confirm">Togli</string>
+    <string name="background">Sfondo</string>
+    <string name="background_title">Scegli lo sfondo</string>
+    <string name="background_detail">Si vede solo in questa app.</string>
+    <string name="background_photo">Foto tua</string>
+    <string name="background_failed">Non riesco ad aprire questa foto. Provane un\'altra.</string>
+
+    <!-- Dopo play -->
     <string name="stop">Ferma</string>
+    <string name="permission_title">Manca un permesso</string>
+    <string name="permission_denied">Senza il permesso per i dispositivi vicini la Xbox non può trovare il telefono.</string>
+    <string name="open_settings">Impostazioni</string>
+    <string name="start_failed_title">Non riesco a partire</string>
+    <string name="contacting_title">Contatto il server</string>
+    <string name="contacting_body">Controllo che sia acceso.</string>
+    <string name="down_title">Nessuna risposta</string>
+    <string name="down_body">%1$s Continuo a riprovare da solo.</string>
+    <string name="waiting_title">Ora tocca alla Xbox</string>
+    <string name="waiting_body">Apri Minecraft e scegli «%1$s» tra le partite LAN.</string>
+    <string name="found_title">La Xbox mi ha trovato</string>
+    <string name="found_body">Scegli «%1$s» tra le partite LAN.</string>
+    <string name="joining_title">La Xbox sta entrando</string>
+    <string name="joining_body">Ancora un attimo.</string>
+    <string name="failed_title">La Xbox non è entrata</string>
+    <string name="failed_body">%1$s Riprova dalla Xbox. Se succede ancora, manda il registro: è nelle impostazioni.</string>
+    <string name="transferred_title">Xbox mandata su %1$s</string>
+    <string name="transferred_body">Buon gioco! Ora puoi chiudere l\'app.</string>
+    <string name="server_insecure">Questo server non usa HTTPS: dalla versione 26.70 la Xbox potrebbe rifiutarlo.</string>
+    <string name="network_none">Il telefono non è collegato a un Wi‑Fi. Collegalo alla stessa rete della Xbox.</string>
+    <string name="network_vpn">Hai una VPN attiva, che può nascondere il telefono alla Xbox. Se il server non compare, spegnila.</string>
 
-    <string name="recent_title">Usati di recente</string>
-    <string name="recent_start">Avvia %1$s</string>
-    <string name="recent_remove">Togli %1$s dall\'elenco</string>
+    <string name="step_server">Server</string>
+    <string name="step_console">Xbox</string>
+    <string name="step_game">In gioco</string>
+    <string name="step_later">dopo</string>
+    <string name="step_server_calling">lo contatto</string>
+    <string name="step_server_down">non risponde</string>
+    <string name="step_server_on">acceso</string>
+    <string name="step_console_searching">la cerco</string>
+    <string name="step_console_found">trovata</string>
+    <string name="step_game_later">tra poco</string>
+    <string name="step_game_choose">tocca a te</string>
+    <string name="step_game_joining">sta entrando</string>
+    <string name="step_game_failed">non entrata</string>
+    <string name="step_game_done">fatto</string>
 
-    <string name="server_players">%1$d/%2$d in gioco</string>
-    <string name="server_version">Versione %1$s</string>
-    <string name="server_insecure">Non usa HTTPS: dalla 26.70 la Xbox può rifiutarlo. Provalo lo stesso, il risultato ci serve.</string>
+    <!-- Impostazioni -->
+    <string name="settings_title">Impostazioni</string>
+    <string name="settings_general">Generali</string>
+    <string name="setting_stops">Si ferma da sola</string>
+    <string name="setting_stops_detail">Un minuto dopo che la Xbox passa</string>
+    <string name="setting_animations">Animazioni</string>
+    <string name="setting_animations_detail">Se le spegni l\'app consuma meno</string>
+    <string name="setting_vibration">Vibrazione</string>
+    <string name="setting_vibration_detail">A ogni passaggio riuscito</string>
+    <string name="settings_help">Aiuto</string>
+    <string name="settings_about">Informazioni</string>
+    <string name="settings_footer">BedrockBridge %1$s, creata da SkryxDev</string>
+    <string name="nothing_opens_it">Su questo telefono non c\'è un\'app per aprirlo.</string>
 
-    <string name="network_none">Il telefono non è collegato a un Wi‑Fi. Collegalo alla stessa rete della console.</string>
-    <string name="network_vpn">Hai una VPN attiva, che può nascondere il telefono alla console. Se non compare nulla, spegnila.</string>
-    <string name="permission_denied">Senza il permesso per i dispositivi vicini la console non può trovare il telefono.</string>
-    <string name="open_settings">Apri le impostazioni</string>
+    <!-- Come si usa -->
+    <string name="guide_title">Come si usa</string>
+    <string name="guide_detail">Dalla lista al server in tre passi</string>
+    <string name="guide_1_title">1. Aggiungi il server</string>
+    <string name="guide_1_body">Premi + e scrivi l\'indirizzo. La porta serve solo se non è la 19132.</string>
+    <string name="guide_2_title">2. Premi play</string>
+    <string name="guide_2_body">Il telefono fa comparire il server tra le partite LAN della Xbox. Devono essere sulla stessa rete di casa.</string>
+    <string name="guide_3_title">3. Entra dalla Xbox</string>
+    <string name="guide_3_body">In Minecraft apri la lista delle partite LAN e scegli il server. Quando la Xbox è passata il telefono non serve più.</string>
+    <string name="guide_trouble">Se sulla Xbox non compare</string>
+    <string name="guide_trouble_wifi">Telefono e Xbox devono essere sullo stesso Wi‑Fi, non su una rete per gli ospiti.</string>
+    <string name="guide_trouble_vpn">Spegni la VPN del telefono.</string>
+    <string name="guide_trouble_wait">Lascia aperta la lista delle partite LAN per qualche secondo.</string>
+    <string name="guide_trouble_version">Aggiorna Minecraft sulla Xbox: serve la 26.60 o più recente.</string>
+    <string name="guide_more">I tuoi server</string>
+    <string name="guide_more_edit">Tieni premuto un server per modificarlo, cambiare lo sfondo o toglierlo.</string>
 
+    <!-- Registro -->
     <string name="log_title">Registro</string>
+    <string name="log_detail">Da mandare se qualcosa non va</string>
     <string name="log_privacy">Contiene l\'indirizzo del server e quelli della tua rete di casa. Nessuna password.</string>
-    <string name="log_show">Mostra</string>
-    <string name="log_hide">Nascondi</string>
+    <string name="log_empty">Qui compare cosa succede dopo che premi play.</string>
     <string name="log_copy">Copia</string>
-    <string name="log_share">Condividi</string>
     <string name="log_copied">Copiato</string>
+    <string name="log_share">Condividi</string>
 
-    <string name="channel_name">Annuncio in corso</string>
+    <!-- Crediti e licenza -->
+    <string name="credits_title">Crediti e licenza</string>
+    <string name="credits_version">Versione %1$s</string>
+    <string name="credits_author">Creata da</string>
+    <string name="credits_thanks">Fatta anche grazie a</string>
+    <string name="credits_unofficial">App non ufficiale: non è approvata né collegata a Mojang o Microsoft.</string>
+    <string name="licence_title">Licenza GNU GPL 3.0</string>
+    <string name="licence_detail">Leggi il testo completo</string>
+    <string name="code_title">Codice su GitHub</string>
+    <string name="code_place">SkryxDev/BedrockBridge</string>
+    <string name="libraries_title">Tutte le librerie</string>
+
+    <!-- Notifica -->
+    <string name="channel_name">Ponte attivo</string>
     <string name="notification_title">Il server è visibile in LAN</string>
 </resources>

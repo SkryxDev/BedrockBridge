@@ -4,36 +4,33 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.geometry.Size
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-
-/** Il lato di un pixel della scena: anche angoli e bordi dei comandi stanno su questa griglia. */
-val Pixel: Dp = 4.dp
+import dev.skryx.bedrockbridge.R
 
 /** I colori del banner, visti di notte. */
 object Night {
-    val sky = Color(0xFF121A2B)
     val bedrock = Color(0xFF10151F)
     val slot = Color(0xFF090D14)
     val panel = Color(0xFF1B2433)
-    val panelLight = Color(0xFF2D3A4E)
-    val panelDark = Color(0xFF0A0E16)
+    val tile = Color(0xFF253147)
+    val button = Color(0xFF2B384D)
+    val line = Color(0xFF33415A)
+    val divider = Color(0xFF2A3548)
+    val shade = Color(0xFF070B12)
     val text = Color(0xFFEEF3F8)
+    val textOnPicture = Color(0xFFD3DCE7)
     val textSoft = Color(0xFFA7B4C5)
+    val hint = Color(0xFF8794A8)
     val lantern = Color(0xFFFFB36B)
     val lanternLight = Color(0xFFFFD9A8)
-    val lanternDark = Color(0xFFA9612B)
     val onLantern = Color(0xFF2E1804)
     val grass = Color(0xFF7ED3B1)
     val alarm = Color(0xFFFF9C8F)
@@ -50,41 +47,36 @@ private val Colors = darkColorScheme(
     onSurfaceVariant = Night.textSoft,
     surfaceContainer = Night.panel,
     error = Night.alarm,
-    outline = Night.panelLight,
+    outline = Night.line,
 )
+
+private val JetBrainsMono = FontFamily(
+    Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
+    Font(R.font.jetbrains_mono_semibold, FontWeight.SemiBold),
+    Font(R.font.jetbrains_mono_bold, FontWeight.Bold),
+    Font(R.font.jetbrains_mono_extrabold, FontWeight.ExtraBold),
+)
+
+/** Il font è largo: le righe si stringono un po' tra una lettera e l'altra. */
+private fun mono(size: Double, line: Int, weight: FontWeight = FontWeight.Normal, spacing: TextUnit = (-0.02).em) =
+    TextStyle(fontFamily = JetBrainsMono, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp, letterSpacing = spacing)
 
 private val Type = Typography(
-    headlineMedium = TextStyle(fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.01).em),
-    titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 24.sp),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 18.sp),
-    labelLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 24.sp),
-    labelMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
+    headlineLarge = mono(32.0, 40, FontWeight.ExtraBold, (-0.04).em),
+    headlineMedium = mono(26.0, 34, FontWeight.Bold, (-0.04).em),
+    titleLarge = mono(19.0, 26, FontWeight.Bold, (-0.03).em),
+    titleMedium = mono(17.5, 25, FontWeight.Bold, (-0.04).em),
+    titleSmall = mono(15.0, 21, FontWeight.SemiBold),
+    bodyLarge = mono(14.5, 22),
+    bodyMedium = mono(14.0, 21),
+    bodySmall = mono(12.5, 18),
+    labelLarge = mono(17.0, 24, FontWeight.Bold),
+    labelMedium = mono(14.5, 20, FontWeight.Bold),
+    labelSmall = mono(12.0, 17, FontWeight.SemiBold),
 )
 
-/** Un rettangolo a cui manca un pixel per angolo: l'unica curva permessa in un mondo a blocchi. */
-class BlockShape(private val step: Dp = Pixel) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
-        Outline.Generic(blockPath(size, with(density) { step.toPx() }))
-}
-
-fun blockPath(size: Size, step: Float): Path = Path().apply {
-    val (w, h) = size
-    moveTo(step, 0f)
-    lineTo(w - step, 0f)
-    lineTo(w - step, step)
-    lineTo(w, step)
-    lineTo(w, h - step)
-    lineTo(w - step, h - step)
-    lineTo(w - step, h)
-    lineTo(step, h)
-    lineTo(step, h - step)
-    lineTo(0f, h - step)
-    lineTo(0f, step)
-    lineTo(step, step)
-    close()
-}
+/** Falso quando chi usa l'app ha spento le animazioni dalle impostazioni. */
+val LocalAnimations = staticCompositionLocalOf { true }
 
 @Composable
 fun BridgeTheme(content: @Composable () -> Unit) {

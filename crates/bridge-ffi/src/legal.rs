@@ -4,7 +4,7 @@ const LICENCE: &str = include_str!("../../../LICENSE");
 const LIBRARIES: &str = include_str!("../../../legal/librerie.txt");
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct Library {
+pub struct BundledLibrary {
     pub name: String,
     pub version: String,
     pub licence: String,
@@ -18,14 +18,14 @@ pub fn licence_text() -> Vec<String> {
 
 /// Le librerie dentro l'app, in ordine alfabetico.
 #[uniffi::export]
-pub fn libraries() -> Vec<Library> {
+pub fn libraries() -> Vec<BundledLibrary> {
     LIBRARIES
         .lines()
         .take_while(|line| !line.is_empty())
         .map(|line| {
             let mut fields = line.split('\t').map(str::to_owned);
             let mut next = || fields.next().unwrap_or_default();
-            Library {
+            BundledLibrary {
                 name: next(),
                 version: next(),
                 licence: next(),

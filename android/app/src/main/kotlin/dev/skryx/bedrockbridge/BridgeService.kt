@@ -12,6 +12,8 @@ import android.content.pm.ServiceInfo
 import android.net.wifi.WifiManager
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.VibrationEffect
+import android.os.Vibrator
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -19,6 +21,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -34,6 +41,14 @@ class BridgeService : Service() {
     private var bridge: Bridge? = null
     private var multicastLock: WifiManager.MulticastLock? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private val watching = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    override fun onCreate() {
+        super.onCreate()
+        watching.launch {
+            BridgeState.ui.map { it.stage }.distinctUntilChanged().collectLatest(::reached)
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -72,6 +87,24 @@ class BridgeService : Service() {
         }
     }
 
+    /** Chi sta guardando la televisione sente i passaggi nella mano. */
+    private suspend fun reached(stage: Stage) {
+        val settings = AppSettings(AppSettings.preferences(this))
+        val pattern = when (stage) {
+            Stage.WaitingConsole, Stage.ConsoleFound -> longArrayOf(0, 35)
+            Stage.Transferred -> longArrayOf(0, 45, 90, 45, 90, 120)
+            else -> null
+        }
+        if (pattern != null && settings.vibration) {
+            getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createWaveform(pattern, -1))
+        }
+        if (stage == Stage.Transferred && settings.stopsByItself) {
+            delay(STOP_AFTER_MS)
+            BridgeState.log("Fermata da sola")
+            stopSelf()
+        }
+    }
+
     private fun acquireLocks() {
         multicastLock = applicationContext.getSystemService(WifiManager::class.java)
             .createMulticastLock("bedrockbridge:lan")
@@ -92,6 +125,7 @@ class BridgeService : Service() {
     }
 
     override fun onDestroy() {
+        watching.cancel()
         inTurn {
             release()
             BridgeState.stopped()
@@ -146,6 +180,7 @@ class BridgeService : Service() {
 
         /** Dopo un'ora qualcuno se n'è dimenticato: la batteria conta di più. */
         private const val MAX_AWAKE_MS = 60 * 60 * 1000L
+        private const val STOP_AFTER_MS = 60 * 1000L
 
         fun start(context: Context, address: String) {
             val intent = Intent(context, BridgeService::class.java).putExtra(EXTRA_ADDRESS, address)
