@@ -3,6 +3,7 @@ import SwiftUI
 struct CreditsPage: View {
     let model: AppModel
     @Environment(\.openURL) private var openURL
+    @State private var scrolled = false
 
     private static let thanks = [("nethernet", "Apache 2.0"), ("tokio", "MIT"), ("UniFFI", "MPL 2.0"), ("JetBrains Mono", "OFL 1.1")]
 
@@ -41,10 +42,12 @@ struct CreditsPage: View {
             }
         }
         .ignoresSafeArea(edges: .top)
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 24 } action: { scrolled = $1 }
         .overlay(alignment: .topLeading) {
             BackButton(color: Night.shade.opacity(0.78)).padding(.horizontal, 16).padding(.vertical, 6)
         }
-        .pageChrome()
+        // The scene reaches the top of the screen: the clock only needs shading once the page moves.
+        .pageChrome(shaded: scrolled)
     }
 }
 

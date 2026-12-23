@@ -11,7 +11,8 @@ struct Landscape: View {
     var body: some View {
         Night.slot
             .overlay {
-                if let photo { PhotoPicture(name: photo) } else { SceneryPicture(scenery: scenery, pixel: pixel) }
+                let landscape = SceneryPicture(scenery: scenery, pixel: pixel)
+                if let photo { PhotoPicture(name: photo, otherwise: landscape) } else { landscape }
             }
             .clipped()
             .saturation(asleep ? 0.15 : 1)
@@ -62,14 +63,24 @@ private struct SceneryPicture: View {
 
 private struct PhotoPicture: View {
     let name: String
+    /// Shown if the photo's file is gone.
+    let otherwise: SceneryPicture
     @State private var loaded: UIImage?
+    @State private var missing = false
 
     var body: some View {
         // The color sets the size: the photo fills the space without widening it.
         Color.clear
             .overlay {
-                if let photo = loaded ?? Photos.ready(name) { Image(uiImage: photo).resizable().scaledToFill() }
+                if let photo = loaded ?? Photos.ready(name) {
+                    Image(uiImage: photo).resizable().scaledToFill()
+                } else if missing {
+                    otherwise
+                }
             }
-            .task(id: name) { loaded = await Photos.load(name) }
+            .task(id: name) {
+                loaded = await Photos.load(name)
+                missing = loaded == nil
+            }
     }
 }

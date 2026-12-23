@@ -449,13 +449,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No answer"
+            "value": "The server isn't ready"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessuna risposta"
+            "value": "Il server non è pronto"
           }
         }
       }

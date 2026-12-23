@@ -14,6 +14,7 @@
 /android/**/src/main/jniLibs/
 *.apk
 *.aab
+*.ipa
 /dist/
 
 # iOS / Xcode
@@ -24,7 +25,7 @@
 xcuserdata/
 *.xcuserstate
 
-# Segreti: mai nella repo
+# Secrets: never in the repo
 *.keystore
 *.jks
 *.p12
@@ -33,6 +34,6 @@ xcuserdata/
 .env
 .env.*
 
-# Catture di rete: possono contenere token di accesso
+# Network captures: they may contain access tokens
 *.pcap
 *.pcapng

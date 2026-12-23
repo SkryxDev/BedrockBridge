@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 enum Photos {
     private static let longestSide = 1440
     private static let quality = 0.88
-    private static let folder = URL.applicationSupportDirectory.appending(path: "sfondi")
+    private static let folder = URL.applicationSupportDirectory.appending(path: "backgrounds")
     @MainActor private static let opened = NSCache<NSString, UIImage>()
 
     /// Copies the photo into the app and returns the file's name.
