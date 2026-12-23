@@ -68,9 +68,9 @@ cause if the Xbox doesn't get in. If a server turns up where it really is needed
 
 - [x] English and Italian
 - [x] License
-- [ ] APK signed with a definitive key
+- [x] APK signed with a definitive key
 - [ ] A look through the git history before making the repository public
-- [ ] First release
+- [x] First release, 0.2.1, while the repository is still private
 
 ## Risks
 
@@ -132,8 +132,10 @@ Built on the Mac, without GitHub Actions. Each release carries two files:
 The app looks at GitHub's latest release to tell people there is a new version, so the tag must be the version number,
 such as `v0.3.0`. The notice works only once the repository is public.
 
-Before the first one, a definitive signing key is needed for Android: anyone who installed a trial version will have
-to uninstall it first.
+The APK is signed with the definitive key in `~/.bedrockbridge/`, which is not in the repository. Without that folder
+Gradle uses the computer's debug key, which is fine for trying the app but not for a release. **The folder needs a
+backup:** if the key is lost, nobody can update the app without uninstalling it first. The trial versions before 0.2.1
+had the debug key, so they have to be uninstalled once.
 
 [bt-privacy]: https://bedrocktogether.net/privacy/
 [apple-free]: https://developer.apple.com/support/compare-memberships/

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
@@ -7,6 +9,9 @@ val repositoryRoot: File = rootDir.parentFile
 val nativeAbis = listOf("arm64-v8a", "armeabi-v7a")
 val ndk = "28.2.13676358"
 val minimumSdk = 26
+
+/** The definitive key stays outside the repository: whoever has it can sign updates in our name. */
+val signingFile: File = File(System.getProperty("user.home"), ".bedrockbridge/signing.properties")
 
 android {
     namespace = "dev.skryx.bedrockbridge"
@@ -25,10 +30,22 @@ android {
         ndk { abiFilters += nativeAbis }
     }
 
+    signingConfigs {
+        if (signingFile.exists()) {
+            val key = Properties().apply { signingFile.inputStream().use(::load) }
+            create("release") {
+                storeFile = file(key.getProperty("storeFile"))
+                storePassword = key.getProperty("storePassword")
+                keyAlias = key.getProperty("keyAlias")
+                keyPassword = key.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // For now the APK goes from friend to friend: this computer's debug key is enough.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the definitive key the computer's debug key is enough to try the app.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
