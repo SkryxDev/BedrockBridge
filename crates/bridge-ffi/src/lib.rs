@@ -1,8 +1,10 @@
 //! Superficie usata dalle app: avviare e fermare l'host, controllare un server, ricevere eventi.
 
+mod legal;
 mod log;
+mod scenery;
 
-use bridge_core::{Host, HostConfig, HostEvent, ServerAddress, fetch_status};
+use bridge_core::{DEFAULT_PORT, Host, HostConfig, HostEvent, ServerAddress, fetch_status};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 use tokio::runtime::Runtime;
@@ -36,7 +38,7 @@ pub struct ServerInfo {
 impl From<bridge_core::ServerStatus> for ServerInfo {
     fn from(status: bridge_core::ServerStatus) -> Self {
         Self {
-            name: status.name,
+            name: plain_text(&status.name),
             version: status.version,
             players: status.players,
             max_players: status.max_players,
@@ -170,20 +172,48 @@ impl Bridge {
     }
 }
 
-/// Controlla un indirizzo e lo restituisce in forma completa, porta compresa.
+/// Controlla indirizzo e porta e li unisce in forma completa. Senza porta vale la 19132.
 #[uniffi::export]
-pub fn normalize_address(input: String) -> Result<String, BridgeError> {
-    input
-        .parse::<ServerAddress>()
+pub fn join_address(host: &str, port: &str) -> Result<String, BridgeError> {
+    ServerAddress::from_parts(host, port)
         .map(|address| address.to_string())
         .map_err(BridgeError::new)
+}
+
+/// Un indirizzo diviso come nei campi dell'app.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct AddressParts {
+    pub host: String,
+    /// Vuota se è quella standard.
+    pub port: String,
+}
+
+#[uniffi::export]
+pub fn split_address(address: &str) -> AddressParts {
+    match address.parse::<ServerAddress>() {
+        Ok(ServerAddress { host, port }) => AddressParts {
+            host,
+            port: if port == DEFAULT_PORT {
+                String::new()
+            } else {
+                port.to_string()
+            },
+        },
+        Err(_) => AddressParts {
+            host: address.to_owned(),
+            port: String::new(),
+        },
+    }
 }
 
 /// Interroga un server. Blocca per qualche secondo: va chiamato fuori dal thread dell'interfaccia.
 #[uniffi::export]
 pub fn check_server(address: String) -> Result<ServerInfo, BridgeError> {
     let address: ServerAddress = address.parse().map_err(BridgeError::new)?;
-    runtime()?
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(BridgeError::new)?
         .block_on(fetch_status(&address))
         .map(ServerInfo::from)
         .map_err(BridgeError::new)
@@ -193,6 +223,20 @@ pub fn check_server(address: String) -> Result<ServerInfo, BridgeError> {
 #[uniffi::export]
 pub fn core_version() -> String {
     env!("CARGO_PKG_VERSION").to_owned()
+}
+
+/// I nomi dei server possono contenere codici di colore: «§aCasa» deve diventare «Casa».
+fn plain_text(name: &str) -> String {
+    let mut letters = name.chars();
+    let mut plain = String::new();
+    while let Some(letter) = letters.next() {
+        if letter == '§' {
+            letters.next();
+        } else if !letter.is_control() {
+            plain.push(letter);
+        }
+    }
+    plain.trim().to_owned()
 }
 
 fn runtime() -> Result<Runtime, BridgeError> {
@@ -235,11 +279,24 @@ mod tests {
 
     #[test]
     fn un_indirizzo_sbagliato_e_spiegato() {
-        assert_eq!(
-            normalize_address(" Casa.it ".into()).unwrap(),
-            "casa.it:19132"
-        );
-        let error = normalize_address("casa.it:x".into()).unwrap_err();
+        assert_eq!(join_address(" Casa.it ", "").unwrap(), "casa.it:19132");
+        let error = join_address("casa.it", "x").unwrap_err();
         assert!(error.to_string().contains("porta"));
+    }
+
+    #[test]
+    fn divide_un_indirizzo_nei_due_campi() {
+        let parts = |address| {
+            let AddressParts { host, port } = split_address(address);
+            (host, port)
+        };
+        assert_eq!(parts("casa.it:19132"), ("casa.it".into(), "".into()));
+        assert_eq!(parts("casa.it:19140"), ("casa.it".into(), "19140".into()));
+    }
+
+    #[test]
+    fn toglie_i_colori_dal_nome() {
+        assert_eq!(plain_text("§l§aCasa §r§7di tutti\n"), "Casa di tutti");
+        assert_eq!(plain_text("Casa§"), "Casa");
     }
 }

@@ -20,7 +20,7 @@ pub struct ServerAddress {
 pub enum AddressError {
     #[error("manca l'indirizzo del server")]
     Empty,
-    #[error("«{0}» non è un indirizzo valido: usa la forma play.esempio.it:19132")]
+    #[error("«{0}» non è un indirizzo valido: scrivilo come play.esempio.it")]
     InvalidHost(String),
     #[error("«{0}» non è una porta valida: usa un numero tra 1 e 65535")]
     InvalidPort(String),
@@ -52,6 +52,25 @@ impl FromStr for ServerAddress {
             host: host.to_ascii_lowercase(),
             port: port?,
         })
+    }
+}
+
+impl ServerAddress {
+    /// Indirizzo e porta scritti in due campi. Senza porta vale quella standard, a meno che non sia
+    /// già nell'indirizzo.
+    pub fn from_parts(host: &str, port: &str) -> Result<Self, AddressError> {
+        let port = port.trim();
+        if port.is_empty() {
+            return host.parse();
+        }
+        let address: Self = host.parse()?;
+        if host.contains(':') {
+            return Err(AddressError::InvalidHost(host.trim().into()));
+        }
+        match port.parse() {
+            Ok(port) if port != 0 => Ok(Self { port, ..address }),
+            _ => Err(AddressError::InvalidPort(port.into())),
+        }
     }
 }
 
@@ -164,6 +183,25 @@ mod tests {
         for bad in ["un server", "a.it/percorso", ":19132"] {
             assert_eq!(parse(bad), AddressError::InvalidHost(bad.into()));
         }
+    }
+
+    #[test]
+    fn unisce_indirizzo_e_porta() {
+        let join = |host: &str, port: &str| {
+            ServerAddress::from_parts(host, port).map(|address| address.to_string())
+        };
+        assert_eq!(join("Casa.it", "").unwrap(), "casa.it:19132");
+        assert_eq!(join("casa.it", " 19140 ").unwrap(), "casa.it:19140");
+        assert_eq!(join("casa.it:19140", "").unwrap(), "casa.it:19140");
+        assert_eq!(join("", "19132").unwrap_err(), AddressError::Empty);
+        assert_eq!(
+            join("casa.it", "0").unwrap_err(),
+            AddressError::InvalidPort("0".into())
+        );
+        assert_eq!(
+            join("casa.it:1", "2").unwrap_err(),
+            AddressError::InvalidHost("casa.it:1".into())
+        );
     }
 
     #[test]
