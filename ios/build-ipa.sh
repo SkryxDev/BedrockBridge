@@ -12,6 +12,13 @@ xcodebuild -quiet -project "$root/ios/BedrockBridge.xcodeproj" -scheme BedrockBr
     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
 
 app="$root/ios/build/Build/Products/Release-iphoneos/BedrockBridge.app"
+
+# The simulator would also find libraries left on the Mac; an iPhone only has what is inside the app.
+if otool -L "$app/BedrockBridge" | tail -n +2 | grep -vE '^[[:space:]]+(/usr/lib|/System|@rpath)/'; then
+    echo "The app depends on a library that is not on the iPhone." >&2
+    exit 1
+fi
+
 version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")
 mkdir "$work/Payload"
 cp -R "$app" "$work/Payload/"
