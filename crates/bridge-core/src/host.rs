@@ -1,4 +1,4 @@
-//! L'host LAN: annuncia i server, accoglie la console e la trasferisce.
+//! The LAN host: announces the servers, welcomes the console and transfers it.
 
 use crate::discovery::{self, Body, Receipt};
 use crate::handshake::Handshake;
@@ -21,30 +21,30 @@ use tokio::net::UdpSocket;
 use tokio::sync::mpsc;
 use tokio::task::{JoinHandle, JoinSet};
 
-/// Attese prima di ripetere un messaggio non confermato, come fa il gioco.
+/// Waits before repeating an unconfirmed message, as the game does.
 const RESEND: [u64; 7] = [100, 200, 400, 500, 500, 500, 500];
 const SEEN_FOR: Duration = Duration::from_secs(15);
 const CONNECT_WITHIN: Duration = Duration::from_secs(10);
 const JOIN_WITHIN: Duration = Duration::from_secs(45);
-/// Tempo lasciato alla console per ricevere il trasferimento prima di chiudere.
+/// Time given to the console to receive the transfer before closing.
 const LINGER: Duration = Duration::from_secs(3);
 const ANNOUNCE_EVERY: Duration = Duration::from_secs(2);
 const MAX_JOINS: usize = 8;
 const MAX_CONSOLES: usize = 256;
-/// Errori di fila prima di togliere un server dalla lista: uno solo può essere un caso.
+/// Failures in a row before dropping a server from the list: a single one may be chance.
 const FAILURES_BEFORE_HIDING: u32 = 2;
 
 #[derive(Debug, Clone)]
 pub struct HostConfig {
     pub servers: Vec<ServerAddress>,
-    /// Porta di scoperta. Cambia solo nei test.
+    /// The discovery port. Only tests change it.
     pub port: u16,
-    /// Console a cui annunciarsi scrivendo direttamente, senza aspettare una richiesta.
+    /// Consoles to announce to by writing directly, without waiting for a request.
     pub direct: Vec<SocketAddr>,
-    /// Si annuncia a tutti i dispositivi della rete di casa. Serve su iPhone, dove le richieste in
-    /// broadcast della console non arrivano senza un permesso di Apple.
+    /// Announces to every device on the home network. Needed on iPhone, where the console's
+    /// broadcast requests do not arrive without a permission from Apple.
     pub sweep: bool,
-    /// Ignora le richieste in broadcast, come accade su iPhone senza il permesso di Apple.
+    /// Ignores broadcast requests, as happens on iPhone without Apple's permission.
     pub ignore_requests: bool,
     pub refresh_every: Duration,
 }
@@ -62,7 +62,7 @@ impl HostConfig {
     }
 }
 
-/// Ciò che succede, nell'ordine in cui succede. È quanto serve a un'interfaccia.
+/// What happens, in the order it happens. It is all an interface needs.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HostEvent {
     ServerOnline {
@@ -73,7 +73,7 @@ pub enum HostEvent {
         server: ServerAddress,
         reason: StatusError,
     },
-    /// Una console sta cercando partite: la rete locale funziona.
+    /// A console is looking for games: the local network works.
     ConsoleFound { address: IpAddr },
     Joining {
         server: ServerAddress,
@@ -88,37 +88,35 @@ pub enum HostEvent {
         console: IpAddr,
         reason: JoinError,
     },
-    /// Il sistema non lascia parlare con la rete di casa: di solito manca il permesso.
+    /// The system does not let us talk to the home network: usually the permission is missing.
     LocalNetworkBlocked,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum JoinError {
-    #[error("la console ha mandato una richiesta non valida ({0})")]
+    #[error("the console sent an invalid request ({0})")]
     Offer(String),
-    #[error(
-        "la console non riesce a raggiungere questo dispositivo: controlla firewall, VPN e rete ospiti"
-    )]
+    #[error("the console can't reach this device: check firewall, VPN and guest network")]
     NoConnection,
-    #[error("la console si è fermata prima di entrare")]
+    #[error("the console stopped before getting in")]
     Interrupted,
-    #[error("questa versione di Minecraft si comporta in modo inatteso ({0})")]
+    #[error("this version of Minecraft behaves in an unexpected way ({0})")]
     Protocol(String),
-    #[error("errore di rete su questo dispositivo ({0})")]
+    #[error("network error on this device ({0})")]
     Io(String),
 }
 
 #[derive(Debug, thiserror::Error)]
 pub enum HostError {
-    #[error("nessun server da annunciare")]
+    #[error("no server to announce")]
     NoServers,
-    #[error("la porta {0} è occupata: chiudi Minecraft o altre app simili su questo dispositivo")]
+    #[error("port {0} is taken: close Minecraft or similar apps on this device")]
     PortInUse(u16),
-    #[error("impossibile aprire la rete locale: {0}")]
+    #[error("can't open the local network: {0}")]
     Io(#[from] io::Error),
 }
 
-/// Un host in funzione. Si ferma quando viene rilasciato.
+/// A running host. It stops when dropped.
 pub struct Host {
     local_addr: SocketAddr,
     tasks: Vec<JoinHandle<()>>,
@@ -233,12 +231,12 @@ impl Shared {
             .send_to(&discovery::encode(sender, body), to)
             .await
         {
-            tracing::debug!(%to, %error, "invio non riuscito");
+            tracing::debug!(%to, %error, "sending failed");
         }
     }
 
     async fn receive(self: Arc<Self>, ignore_requests: bool) {
-        // I tentativi d'ingresso vivono qui dentro: fermando l'host si fermano anche loro.
+        // Join attempts live in here: stopping the host stops them too.
         let mut joins = JoinSet::new();
         let mut buffer = vec![0; 65_535];
         loop {
@@ -246,8 +244,8 @@ impl Shared {
             let (len, from) = match self.socket.recv_from(&mut buffer).await {
                 Ok(received) => received,
                 Err(error) => {
-                    // Su alcuni sistemi un invio fallito riemerge qui: non è un motivo per fermarsi.
-                    tracing::debug!(%error, "ricezione non riuscita");
+                    // On some systems a failed send resurfaces here: no reason to stop.
+                    tracing::debug!(%error, "receiving failed");
                     tokio::time::sleep(Duration::from_millis(50)).await;
                     continue;
                 }
@@ -256,7 +254,7 @@ impl Shared {
                 Ok(packet) if !self.worlds.contains_key(&packet.sender) => packet,
                 Ok(_) => continue,
                 Err(error) => {
-                    tracing::debug!(%from, %error, "pacchetto ignorato");
+                    tracing::debug!(%from, %error, "packet ignored");
                     continue;
                 }
             };
@@ -282,7 +280,7 @@ impl Shared {
                         continue;
                     }
                     if let Some(receipt) = receipt {
-                        // Ogni copia va confermata, ma solo la prima va elaborata.
+                        // Every copy must be confirmed, but only the first one must be processed.
                         let ack = Body::Ack {
                             recipient: packet.sender,
                             receipt,
@@ -340,7 +338,7 @@ impl Shared {
         }
     }
 
-    /// Un giro completo ogni [`ANNOUNCE_EVERY`], diluito per non intasare il Wi-Fi.
+    /// A full round every [`ANNOUNCE_EVERY`], spread out so as not to flood the Wi-Fi.
     async fn sweep(self: Arc<Self>, port: u16) {
         let mut blocked = false;
         loop {
@@ -360,7 +358,7 @@ impl Shared {
             let mut reached = 0;
             for target in &targets {
                 for card in &cards {
-                    // Gli indirizzi senza nessuno dietro danno errore: è normale.
+                    // Addresses with nobody behind them give an error: that is normal.
                     if self.socket.send_to(card, (*target, port)).await.is_ok() {
                         reached += 1;
                     }
@@ -371,8 +369,8 @@ impl Shared {
                 tokio::time::sleep(ANNOUNCE_EVERY / 4).await;
                 continue;
             }
-            tracing::debug!(dispositivi = targets.len(), "annuncio a tutta la rete");
-            // Se nemmeno un invio parte, router compreso, è il sistema a impedirlo.
+            tracing::debug!(devices = targets.len(), "announcing to the whole network");
+            // If not even one send goes through, router included, the system is preventing it.
             if (reached == 0) != blocked {
                 blocked = reached == 0;
                 if blocked {
@@ -429,7 +427,7 @@ impl Shared {
         let signal = match Signal::from_string(text, console.to_string()) {
             Ok(signal) => signal,
             Err(error) => {
-                tracing::debug!(%from, %error, "segnale ignorato");
+                tracing::debug!(%from, %error, "signal ignored");
                 return;
             }
         };
@@ -445,7 +443,7 @@ impl Shared {
             return;
         }
         if state.joins.len() >= MAX_JOINS {
-            tracing::warn!(%from, "troppi ingressi insieme, richiesta ignorata");
+            tracing::warn!(%from, "too many joins at once, request ignored");
             return;
         }
         let (sender, signals) = mpsc::unbounded_channel();
@@ -510,7 +508,7 @@ impl Shared {
                 return Err(JoinError::Offer(error.to_string()));
             }
         };
-        tracing::debug!(console = %from, risposta_da = %local, offerti = ?candidates(&offer.data), "ingresso richiesto");
+        tracing::debug!(console = %from, answering_from = %local, offered = ?candidates(&offer.data), "join requested");
         for signal in &answered.signals {
             self.send_signal(world, console, signal).await;
         }
@@ -534,13 +532,13 @@ impl Shared {
         result
     }
 
-    /// Manda un segnale e, se la console lo prevede, lo ripete finché non arriva la conferma.
+    /// Sends a signal and, if the console supports it, repeats it until the receipt arrives.
     async fn send_signal(self: &Arc<Self>, world: u64, console: u64, signal: &Signal) {
         let text = signal.to_string();
         if text.len() > discovery::MAX_SIGNAL_LEN {
             tracing::warn!(
                 len = text.len(),
-                "segnale troppo lungo, la console può scartarlo"
+                "signal too long, the console may discard it"
             );
         }
         let (target, receipt) = {
@@ -584,14 +582,14 @@ impl Shared {
             {
                 tracing::debug!(
                     sequence = receipt.sequence,
-                    "la console non ha confermato la risposta"
+                    "the console did not confirm the answer"
                 );
             }
         });
     }
 }
 
-/// Porta avanti una connessione fino alla consegna del trasferimento.
+/// Carries a connection forward until the transfer is delivered.
 async fn serve(
     socket: UdpSocket,
     mut connection: Connection,
@@ -614,13 +612,13 @@ async fn serve(
                     ConnectionInput::Packet(buffer[..len].into(), from, Instant::now())
                 }
                 Err(error) => {
-                    tracing::debug!(%error, "ricezione non riuscita");
+                    tracing::debug!(%error, "receiving failed");
                     continue;
                 }
             },
             Some(signal) = signals.recv() => {
                 if signal.signal_type == SignalType::Error {
-                    tracing::debug!(code = signal.data, "la console ha interrotto");
+                    tracing::debug!(code = signal.data, "the console aborted");
                     return if leave_at.is_some() { Ok(()) } else { Err(JoinError::Interrupted) };
                 }
                 ConnectionInput::Signal(signal, Instant::now())
@@ -628,24 +626,24 @@ async fn serve(
             () = tokio::time::sleep_until(deadline.into()) => ConnectionInput::Timeout(Instant::now()),
         };
         if let Err(error) = connection.handle(input) {
-            tracing::debug!(%error, "dati ignorati");
+            tracing::debug!(%error, "data ignored");
         }
         while let Some(output) = connection.poll() {
             match output {
                 SessionOutput::Send(data, to) => {
                     if let Err(error) = socket.send_to(&data, to).await {
-                        tracing::debug!(%to, %error, "invio non riuscito");
+                        tracing::debug!(%to, %error, "sending failed");
                     }
                 }
                 SessionOutput::Wait(wait) => {
                     wake = Instant::now() + wait.min(Duration::from_secs(1));
                 }
                 SessionOutput::Event(SessionEvent::Ready) => {
-                    tracing::debug!(con = ?connection.remote_addr(), "collegamento WebRTC pronto");
+                    tracing::debug!(with = ?connection.remote_addr(), "WebRTC link ready");
                     ready = true;
                 }
                 SessionOutput::Event(SessionEvent::Failed) => {
-                    // Dopo il trasferimento è la console ad andarsene: è il finale atteso.
+                    // After the transfer it is the console that leaves: that is the expected ending.
                     return match (leave_at, ready) {
                         (Some(_), _) => Ok(()),
                         (None, true) => Err(JoinError::Interrupted),
@@ -667,7 +665,7 @@ async fn serve(
                             .map_err(|error| JoinError::Protocol(error.to_string()))?;
                     }
                     if handshake.is_transferred() && leave_at.is_none() {
-                        tracing::debug!("trasferimento inviato");
+                        tracing::debug!("transfer sent");
                         on_transfer();
                         leave_at = Some(Instant::now() + LINGER);
                     }
@@ -677,7 +675,7 @@ async fn serve(
     }
 }
 
-/// Gli indirizzi proposti dalla console, senza le credenziali che li accompagnano.
+/// The addresses offered by the console, without the credentials that come with them.
 fn candidates(sdp: &str) -> Vec<String> {
     sdp.lines()
         .filter_map(|line| line.trim().strip_prefix("a=candidate:"))
@@ -700,17 +698,17 @@ fn bind(port: u16) -> io::Result<UdpSocket> {
     UdpSocket::from_std(socket.into())
 }
 
-/// L'indirizzo di questo dispositivo sulla rete della console, anche con più reti attive.
+/// This device's address on the console's network, even with several networks up.
 fn route_to(console: SocketAddr) -> io::Result<IpAddr> {
     let probe = std::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))?;
     probe.connect(console)?;
     Ok(probe.local_addr()?.ip())
 }
 
-/// Stabile tra un avvio e l'altro, così la console riconosce lo stesso mondo.
+/// Stable from one start to the next, so the console recognizes the same world.
 fn world_id(server: &ServerAddress) -> u64 {
     let digest = Sha256::digest(server.to_string());
-    u64::from_le_bytes(*digest.first_chunk().expect("SHA-256 è lungo 32 byte")) | 1
+    u64::from_le_bytes(*digest.first_chunk().expect("SHA-256 is 32 bytes long")) | 1
 }
 
 fn card(status: &ServerStatus, session_id: &str) -> Vec<u8> {
@@ -723,6 +721,6 @@ fn card(status: &ServerStatus, session_id: &str) -> Vec<u8> {
     data.session_id = session_id.to_owned();
     let mut out = Vec::new();
     data.serialize(&mut out)
-        .expect("scrivere in memoria non fallisce");
+        .expect("writing in memory cannot fail");
     out
 }

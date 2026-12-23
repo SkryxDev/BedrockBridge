@@ -1,6 +1,6 @@
-//! Una console simulata cerca il server, entra e controlla dove viene trasferita.
+//! A simulated console looks for the server, joins and checks where it gets transferred.
 //!
-//! Tutto passa da socket veri in locale: scoperta, conferme, ICE, DTLS, SCTP e handshake.
+//! Everything goes through real local sockets: discovery, receipts, ICE, DTLS, SCTP and handshake.
 
 use bridge_core::discovery::{self, Body, MAX_SIGNAL_LEN, Packet, Receipt};
 use bridge_core::handshake::{Frame, decode_batch, encode_batch, read_transfer};
@@ -20,7 +20,7 @@ const CONSOLE: u64 = 4242;
 const CONNECTION: u64 = 77;
 const LIMIT: Duration = Duration::from_secs(15);
 
-/// Un server che parla solo HTTP, come BDS e Geyser appena installati.
+/// A server that only speaks HTTP, like a fresh BDS or Geyser.
 async fn fake_server() -> ServerAddress {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
     let port = listener.local_addr().unwrap().port();
@@ -32,7 +32,7 @@ async fn fake_server() -> ServerAddress {
                 if !request[..len].starts_with(b"GET /v1/join ") {
                     return;
                 }
-                let body = r#"{"name":"Casa di prova","protocol":2259,"version":"1.26.70","level":"Mondo","players":3,"maxPlayers":20,"gameType":0}"#;
+                let body = r#"{"name":"Test home","protocol":2259,"version":"1.26.70","level":"World","players":3,"maxPlayers":20,"gameType":0}"#;
                 let reply = format!(
                     "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
                     body.len()
@@ -50,14 +50,14 @@ async fn fake_server() -> ServerAddress {
 async fn next_event(events: &mut UnboundedReceiver<HostEvent>) -> HostEvent {
     timeout(LIMIT, events.recv())
         .await
-        .expect("nessun evento in tempo")
-        .expect("host fermo")
+        .expect("no event in time")
+        .expect("the host has stopped")
 }
 
 struct Console {
     socket: UdpSocket,
     host: SocketAddr,
-    /// L'indirizzo che la console propone per il collegamento WebRTC.
+    /// The address the console offers for the WebRTC link.
     address: Ipv4Addr,
     sequence: u64,
 }
@@ -86,7 +86,7 @@ impl Console {
         discovery::decode(&buffer[..len]).unwrap()
     }
 
-    /// Manda un segnale con conferma e restituisce il pacchetto, per poterlo ripetere.
+    /// Sends a signal that wants a receipt and returns the packet, so that it can be repeated.
     async fn send_signal(&mut self, world: u64, signal: &Signal) -> Body {
         self.sequence += 1;
         let body = Body::Signal {
@@ -104,12 +104,12 @@ impl Console {
     async fn find_world(&self) -> (u64, ServerData) {
         let packet = self.receive().await;
         let Body::Response(card) = packet.body else {
-            panic!("attesa la scheda del mondo, ricevuto {:?}", packet.body);
+            panic!("expected the world's card, got {:?}", packet.body);
         };
         (packet.sender, ServerData::decode(&card).unwrap())
     }
 
-    /// Entra nel mondo e restituisce la destinazione del trasferimento.
+    /// Joins the world and returns the destination of the transfer.
     async fn join(&mut self, world: u64) -> (String, u16) {
         let media = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).await.unwrap();
         let local = SocketAddr::from((self.address, media.local_addr().unwrap().port()));
@@ -123,7 +123,7 @@ impl Console {
             IceMode::Full,
         );
         let sent = self.send_signal(world, &offer[0]).await;
-        self.send(&sent).await; // una copia, come se la conferma si fosse persa
+        self.send(&sent).await; // a copy, as if the receipt had been lost
 
         let mut acks = 0;
         let mut answers = 0;
@@ -138,11 +138,7 @@ impl Console {
                     text,
                     ..
                 } => {
-                    assert!(
-                        text.len() <= MAX_SIGNAL_LEN,
-                        "risposta di {} byte",
-                        text.len()
-                    );
+                    assert!(text.len() <= MAX_SIGNAL_LEN, "{} byte reply", text.len());
                     self.send(&Body::Ack {
                         recipient: world,
                         receipt,
@@ -157,18 +153,18 @@ impl Console {
                     }
                     answers += 1;
                 }
-                // In modalità diretta gli annunci continuano ad arrivare durante l'ingresso.
+                // In direct mode the announcements keep arriving during the join.
                 Body::Response(_) => {}
                 other => panic!("pacchetto inatteso: {other:?}"),
             }
         }
         timeout(LIMIT, play(media, connection))
             .await
-            .expect("trasferimento mai arrivato")
+            .expect("the transfer never arrived")
     }
 }
 
-/// La parte della console: risponde all'handshake come farebbe il gioco.
+/// The console's side: answers the handshake as the game would.
 async fn play(media: UdpSocket, mut connection: Connection) -> (String, u16) {
     let mut buffer = vec![0; 65_535];
     let mut wake = Instant::now();
@@ -229,21 +225,21 @@ async fn play(media: UdpSocket, mut connection: Connection) -> (String, u16) {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn una_console_trova_il_server_entra_e_viene_trasferita() {
+async fn a_console_finds_the_server_joins_and_is_transferred() {
     let server = fake_server().await;
     let mut config = HostConfig::new(vec![server.clone()]);
     config.port = 0;
     let (host, mut events) = Host::start(config).await.unwrap();
 
     let HostEvent::ServerOnline { status, .. } = next_event(&mut events).await else {
-        panic!("il server doveva risultare acceso");
+        panic!("the server should have been online");
     };
     assert_eq!((status.players, status.secure), (3, false));
 
     let mut console = Console::new(host.local_addr()).await;
     console.send(&Body::Request).await;
     let (world, card) = console.find_world().await;
-    assert_eq!(card.server_name, "Casa di prova");
+    assert_eq!(card.server_name, "Test home");
     assert_eq!((card.player_count, card.max_player_count), (3, 20));
     assert_eq!(card.protocol_version, 2259);
 
@@ -272,7 +268,7 @@ async fn una_console_trova_il_server_entra_e_viene_trasferita() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn senza_broadcast_ci_si_annuncia_scrivendo_alla_console() {
+async fn without_broadcasts_the_host_writes_to_the_console() {
     let server = fake_server().await;
     let socket = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
     let mut config = HostConfig::new(vec![server.clone()]);
@@ -292,7 +288,7 @@ async fn senza_broadcast_ci_si_annuncia_scrivendo_alla_console() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn un_server_spento_non_viene_annunciato() {
+async fn an_offline_server_is_not_announced() {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
     let port = listener.local_addr().unwrap().port();
     drop(listener);
@@ -312,35 +308,35 @@ async fn un_server_spento_non_viene_annunciato() {
         console.socket.recv_from(&mut buffer),
     )
     .await;
-    assert!(answer.is_err(), "un server spento non deve comparire");
+    assert!(answer.is_err(), "an offline server must not show up");
 }
 
-/// Entra in un host già in funzione, per esempio l'app in un emulatore.
+/// Joins an already running host, for example the app in an emulator.
 ///
-/// `BRIDGE_HOST` è dove cercarlo (va bene anche un indirizzo di broadcast), `BRIDGE_CONSOLE` è
-/// l'indirizzo a cui l'host può raggiungere questa console.
+/// `BRIDGE_HOST` is where to look for it (a broadcast address is fine too), `BRIDGE_CONSOLE` is
+/// the address at which the host can reach this console.
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "richiede un host già in funzione"]
-async fn entra_in_un_host_gia_in_funzione() {
-    let variable = |name| std::env::var(name).unwrap_or_else(|_| panic!("manca {name}"));
+#[ignore = "needs an already running host"]
+async fn joins_an_already_running_host() {
+    let variable = |name| std::env::var(name).unwrap_or_else(|_| panic!("{name} is missing"));
     let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).await.unwrap();
     socket.set_broadcast(true).unwrap();
     let mut console = Console {
         socket,
         host: variable("BRIDGE_HOST").parse().unwrap(),
         address: variable("BRIDGE_CONSOLE").parse().unwrap(),
-        // Diversa a ogni prova, altrimenti l'host la prende per una copia della precedente.
+        // Different every time, otherwise the host takes it for a copy of the previous one.
         sequence: std::time::UNIX_EPOCH.elapsed().unwrap().as_millis() as u64,
     };
     console.send(&Body::Request).await;
     let mut buffer = [0; 4096];
     let (_, host) = timeout(LIMIT, console.socket.peek_from(&mut buffer))
         .await
-        .expect("nessun host ha risposto")
+        .expect("no host answered")
         .unwrap();
     console.host = host;
     let (world, card) = console.find_world().await;
-    println!("trovato «{}» su {host}", card.server_name);
+    println!("found “{}” on {host}", card.server_name);
     let (target, port) = console.join(world).await;
-    println!("trasferita a {target}:{port}");
+    println!("transferred to {target}:{port}");
 }

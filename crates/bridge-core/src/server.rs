@@ -1,4 +1,4 @@
-//! Indirizzo e stato di un server remoto.
+//! Address and status of a remote server.
 
 use serde::Deserialize;
 use std::fmt;
@@ -9,7 +9,7 @@ pub const DEFAULT_PORT: u16 = 19132;
 const TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_BODY: u64 = 64 * 1024;
 
-/// Dove si trova un server: ciò che l'utente scrive nell'app.
+/// Where a server is: what the user types in the app.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ServerAddress {
     pub host: String,
@@ -18,11 +18,11 @@ pub struct ServerAddress {
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum AddressError {
-    #[error("manca l'indirizzo del server")]
+    #[error("the server address is missing")]
     Empty,
-    #[error("«{0}» non è un indirizzo valido: scrivilo come play.esempio.it")]
+    #[error("“{0}” is not a valid address: write it like play.example.com")]
     InvalidHost(String),
-    #[error("«{0}» non è una porta valida: usa un numero tra 1 e 65535")]
+    #[error("“{0}” is not a valid port: use a number between 1 and 65535")]
     InvalidPort(String),
 }
 
@@ -56,8 +56,8 @@ impl FromStr for ServerAddress {
 }
 
 impl ServerAddress {
-    /// Indirizzo e porta scritti in due campi. Senza porta vale quella standard, a meno che non sia
-    /// già nell'indirizzo.
+    /// Address and port typed in two fields. Without a port the standard one applies, unless it is
+    /// already in the address.
     pub fn from_parts(host: &str, port: &str) -> Result<Self, AddressError> {
         let port = port.trim();
         if port.is_empty() {
@@ -80,7 +80,7 @@ impl fmt::Display for ServerAddress {
     }
 }
 
-/// Ciò che il server dice di sé con `GET /v1/join`.
+/// What the server says about itself at `GET /v1/join`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ServerStatus {
@@ -95,20 +95,20 @@ pub struct ServerStatus {
     pub max_players: i32,
     #[serde(default)]
     pub game_type: u8,
-    /// Vero se il server ha risposto in HTTPS con un certificato valido, come vuole Xbox 26.70.
+    /// True if the server answered over HTTPS with a valid certificate, as Xbox 26.70 wants.
     #[serde(skip)]
     pub secure: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum StatusError {
-    #[error("il server non risponde: è acceso e la porta TCP è aperta?")]
+    #[error("the server is not answering: is it on, and is the TCP port open?")]
     Unreachable,
-    #[error("il server risponde ma non accetta NetherNet, che serve dalla versione 26.60")]
+    #[error("the server answers but does not accept NetherNet, needed from version 26.60")]
     NotNetherNet,
 }
 
-/// Chiede lo stato al server, prima in HTTPS e poi in HTTP.
+/// Asks the server for its status, over HTTPS first and then HTTP.
 pub async fn fetch_status(address: &ServerAddress) -> Result<ServerStatus, StatusError> {
     let ask = |scheme: &'static str| {
         let url = format!("{scheme}://{address}/v1/join");
@@ -118,7 +118,7 @@ pub async fn fetch_status(address: &ServerAddress) -> Result<ServerStatus, Statu
                 .unwrap_or(Err(StatusError::Unreachable))
         }
     };
-    // In parallelo: alcuni server lasciano appesa la richiesta HTTPS fino alla scadenza.
+    // In parallel: some servers leave the HTTPS request hanging until it times out.
     let (secure, plain) = tokio::join!(ask("https"), ask("http"));
     match (secure, plain) {
         (Ok(status), _) => Ok(ServerStatus {
@@ -140,7 +140,7 @@ fn request(url: &str) -> Result<ServerStatus, StatusError> {
         .build()
         .into();
     let mut response = agent.get(url).call().map_err(|error| {
-        tracing::debug!(url, %error, "stato non disponibile");
+        tracing::debug!(url, %error, "status unavailable");
         match error {
             ureq::Error::StatusCode(_) => StatusError::NotNetherNet,
             _ => StatusError::Unreachable,
@@ -160,10 +160,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn accetta_gli_indirizzi_come_li_scrive_una_persona() {
+    fn accepts_addresses_the_way_people_write_them() {
         for (input, host, port) in [
-            ("play.esempio.it", "play.esempio.it", 19132),
-            ("  Play.Esempio.it:19133 ", "play.esempio.it", 19133),
+            ("play.example.com", "play.example.com", 19132),
+            ("  Play.Example.com:19133 ", "play.example.com", 19133),
             ("192.168.1.20:1", "192.168.1.20", 1),
         ] {
             let address: ServerAddress = input.parse().unwrap();
@@ -172,7 +172,7 @@ mod tests {
     }
 
     #[test]
-    fn spiega_cosa_non_va_in_un_indirizzo() {
+    fn explains_what_is_wrong_with_an_address() {
         let parse = |s: &str| s.parse::<ServerAddress>().unwrap_err();
         assert_eq!(parse("  "), AddressError::Empty);
         assert_eq!(parse("a.it:0"), AddressError::InvalidPort("0".into()));
@@ -180,37 +180,37 @@ mod tests {
             parse("a.it:70000"),
             AddressError::InvalidPort("70000".into())
         );
-        for bad in ["un server", "a.it/percorso", ":19132"] {
+        for bad in ["a server", "a.it/path", ":19132"] {
             assert_eq!(parse(bad), AddressError::InvalidHost(bad.into()));
         }
     }
 
     #[test]
-    fn unisce_indirizzo_e_porta() {
+    fn joins_address_and_port() {
         let join = |host: &str, port: &str| {
             ServerAddress::from_parts(host, port).map(|address| address.to_string())
         };
-        assert_eq!(join("Casa.it", "").unwrap(), "casa.it:19132");
-        assert_eq!(join("casa.it", " 19140 ").unwrap(), "casa.it:19140");
-        assert_eq!(join("casa.it:19140", "").unwrap(), "casa.it:19140");
+        assert_eq!(join("Home.net", "").unwrap(), "home.net:19132");
+        assert_eq!(join("home.net", " 19140 ").unwrap(), "home.net:19140");
+        assert_eq!(join("home.net:19140", "").unwrap(), "home.net:19140");
         assert_eq!(join("", "19132").unwrap_err(), AddressError::Empty);
         assert_eq!(
-            join("casa.it", "0").unwrap_err(),
+            join("home.net", "0").unwrap_err(),
             AddressError::InvalidPort("0".into())
         );
         assert_eq!(
-            join("casa.it:1", "2").unwrap_err(),
-            AddressError::InvalidHost("casa.it:1".into())
+            join("home.net:1", "2").unwrap_err(),
+            AddressError::InvalidHost("home.net:1".into())
         );
     }
 
     #[test]
-    fn legge_sia_bds_sia_geyser() {
-        let bds = r#"{"name":"Casa","protocol":2259,"version":"1.26.70","level":"Mondo","players":1,"maxPlayers":10,"gameType":0}"#;
-        let geyser = r#"{"dataVersion":7,"name":"Casa","protocol":2259,"version":"26.70","level":"Mondo","players":1,"maxPlayers":10,"gameType":0,"editor":false,"onlineAuth":true,"nonce":"x","transportLayer":2,"connection":4}"#;
+    fn reads_both_bds_and_geyser() {
+        let bds = r#"{"name":"Home","protocol":2259,"version":"1.26.70","level":"World","players":1,"maxPlayers":10,"gameType":0}"#;
+        let geyser = r#"{"dataVersion":7,"name":"Home","protocol":2259,"version":"26.70","level":"World","players":1,"maxPlayers":10,"gameType":0,"editor":false,"onlineAuth":true,"nonce":"x","transportLayer":2,"connection":4}"#;
         for json in [bds, geyser] {
             let status: ServerStatus = serde_json::from_str(json).unwrap();
-            assert_eq!((status.name.as_str(), status.max_players), ("Casa", 10));
+            assert_eq!((status.name.as_str(), status.max_players), ("Home", 10));
         }
     }
 }

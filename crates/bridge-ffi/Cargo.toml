@@ -1,6 +1,6 @@
 [package]
 name = "bridge-ffi"
-description = "Il core di BedrockBridge per Kotlin e Swift"
+description = "The BedrockBridge core for Kotlin and Swift"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

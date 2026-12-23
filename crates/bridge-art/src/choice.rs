@@ -1,8 +1,8 @@
-//! Quale paesaggio dare a un server.
+//! Which landscape to give to a server.
 
 use crate::Scenery;
 
-/// Inizi di parola che fanno pensare a un paesaggio. Con `=` davanti la parola deve essere intera.
+/// Beginnings of words that suggest a landscape. With `=` in front, the word must match whole.
 const HINTS: [(Scenery, &[&str]); 10] = [
     (
         Scenery::Reef,
@@ -131,7 +131,7 @@ pub(crate) fn choose(name: &str, address: &str, used: &[Scenery]) -> Scenery {
     choices[(hash(address) % choices.len() as u64) as usize]
 }
 
-/// I paesaggi suggeriti dalle parole, nell'ordine in cui compaiono.
+/// The landscapes suggested by the words, in the order they appear.
 fn hints(text: &str) -> impl Iterator<Item = Scenery> {
     words(text).into_iter().filter_map(|word| {
         HINTS.iter().find_map(|(scenery, starts)| {
@@ -146,7 +146,7 @@ fn hints(text: &str) -> impl Iterator<Item = Scenery> {
     })
 }
 
-/// Divide anche «CoralCraft» in due parole e toglie accenti e maiuscole.
+/// Also splits “CoralCraft” into two words and drops accents and capitals.
 fn words(text: &str) -> Vec<String> {
     let mut words = vec![String::new()];
     let mut after_lowercase = false;
@@ -156,7 +156,7 @@ fn words(text: &str) -> Vec<String> {
         }
         after_lowercase = letter.is_lowercase();
         if letter.is_alphabetic() {
-            let current = words.last_mut().expect("c'è sempre una parola aperta");
+            let current = words.last_mut().expect("there is always an open word");
             current.extend(letter.to_lowercase().map(plain));
         }
     }
@@ -175,7 +175,7 @@ fn plain(letter: char) -> char {
     }
 }
 
-/// FNV-1a: non cambia tra versioni di Rust o dell'app, quindi nemmeno il paesaggio.
+/// FNV-1a: it does not change between versions of Rust or of the app, so neither does the landscape.
 fn hash(text: &str) -> u64 {
     text.bytes().fold(0xCBF2_9CE4_8422_2325, |hash, byte| {
         (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01B3)
@@ -187,7 +187,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn capisce_le_parole_del_nome() {
+    fn understands_the_words_in_the_name() {
         for (name, scenery) in [
             ("Coral", Scenery::Reef),
             ("CoralCraft", Scenery::Reef),
@@ -202,15 +202,15 @@ mod tests {
     }
 
     #[test]
-    fn non_si_fa_ingannare_da_parole_piu_lunghe() {
-        // «Nightmare» contiene «mare», «Season» comincia con «sea», «Endless» con «end».
+    fn longer_words_do_not_fool_it() {
+        // “Nightmare” contains “mare” (sea in Italian), “Season” starts with “sea”, “Endless” with “end”.
         for name in ["Nightmare", "Season", "Endless", "Icelandic"] {
             assert_eq!(hints(name).next(), None, "{name}");
         }
     }
 
     #[test]
-    fn evita_i_doppioni_finche_puo() {
+    fn avoids_duplicates_while_it_can() {
         let mut used = Vec::new();
         for index in 0..Scenery::ALL.len() {
             let scenery = choose("Coral", &format!("server{index}.it:19132"), &used);

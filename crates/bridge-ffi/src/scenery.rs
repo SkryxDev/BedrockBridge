@@ -1,5 +1,6 @@
-//! I paesaggi dei server, uguali in tutte le app.
+//! The servers' landscapes, the same in every app.
 
+use crate::words::Explain;
 use bridge_art::Scenery;
 
 #[uniffi::remote(Enum)]
@@ -16,24 +17,25 @@ pub enum Scenery {
     Space,
 }
 
-/// Tutti i paesaggi, nell'ordine in cui proporli.
+/// Every landscape, in the order to offer them.
 #[uniffi::export]
 pub fn all_scenery() -> Vec<Scenery> {
     Scenery::ALL.to_vec()
 }
 
+/// The name to show to whoever is choosing, in the app's language.
 #[uniffi::export]
 pub fn scenery_label(scenery: Scenery) -> String {
-    scenery.label().to_owned()
+    scenery.explain()
 }
 
-/// Il paesaggio per un server nuovo, diverso da quelli già in `used` finché ce ne sono.
+/// The landscape for a new server, different from those already in `used` while there are any left.
 #[uniffi::export]
 pub fn choose_scenery(name: &str, address: &str, used: Vec<Scenery>) -> Scenery {
     Scenery::choose(name, address, &used)
 }
 
-/// Il disegno, 4 byte per pixel: rosso, verde, blu, opacità. Va ingrandito senza sfumature.
+/// The drawing, 4 bytes per pixel: red, green, blue, opacity. To be enlarged without smoothing.
 #[uniffi::export]
 pub fn render_scenery(scenery: Scenery, width: u32, height: u32) -> Vec<u8> {
     scenery.render(width, height)

@@ -1,7 +1,7 @@
-//! Il minimo server Bedrock: quanto basta perché la console creda di essere entrata in un mondo,
-//! poi il pacchetto Transfer verso il server vero.
+//! The smallest possible Bedrock server: just enough for the console to believe it joined a world,
+//! then the Transfer packet towards the real server.
 //!
-//! Il Login della console non viene letto né conservato: la autentica il server di destinazione.
+//! The console's Login is neither read nor kept: the destination server authenticates it.
 
 use crate::templates;
 use flate2::Compression;
@@ -31,9 +31,9 @@ const DEFLATE: u8 = 0;
 
 #[derive(Debug, thiserror::Error)]
 pub enum HandshakeError {
-    #[error("la console ha mandato dati non leggibili")]
+    #[error("the console sent unreadable data")]
     Malformed,
-    #[error("la console ha rifiutato i pacchetti risorse")]
+    #[error("the console refused the resource packs")]
     PacksRefused,
 }
 
@@ -56,7 +56,7 @@ impl Frame {
     }
 }
 
-/// La sequenza d'ingresso di una console. Non fa rete: riceve messaggi e restituisce risposte.
+/// A console's join sequence. It does no networking: it takes messages and returns replies.
 pub struct Handshake {
     host: String,
     port: u16,
@@ -76,12 +76,12 @@ impl Handshake {
         }
     }
 
-    /// Vero dopo aver prodotto il Transfer: resta solo da consegnarlo.
+    /// True once the Transfer has been produced: all that is left is to deliver it.
     pub fn is_transferred(&self) -> bool {
         self.transferred
     }
 
-    /// Versione del protocollo dichiarata dalla console.
+    /// The protocol version declared by the console.
     pub fn protocol(&self) -> Option<u32> {
         self.protocol
     }
@@ -91,9 +91,9 @@ impl Handshake {
         for frame in decode_batch(data, self.compressed)? {
             let replies = self.on_frame(&frame)?;
             let sent: Vec<u32> = replies.iter().flatten().map(|f| f.id).collect();
-            // I movimenti del giocatore arrivano di continuo e non dicono nulla.
+            // Player movements arrive all the time and say nothing.
             if frame.id != PLAYER_AUTH_INPUT {
-                tracing::debug!(ricevuto = frame.id, byte = frame.payload.len(), inviati = ?sent, "pacchetto di gioco");
+                tracing::debug!(received = frame.id, bytes = frame.payload.len(), sent = ?sent, "game packet");
             }
             for reply in replies {
                 out.push(encode_batch(&reply, self.compressed));
@@ -113,7 +113,7 @@ impl Handshake {
                     .first_chunk()
                     .map(|b| u32::from_be_bytes(*b))
                     .ok_or(HandshakeError::Malformed)?;
-                tracing::debug!(protocollo = protocol, "versione della console");
+                tracing::debug!(protocol, "console version");
                 self.protocol = Some(protocol);
                 let mut settings = Frame::template(NETWORK_SETTINGS, templates::NETWORK_SETTINGS);
                 if protocol < PROTOCOL_26_70 {
@@ -157,15 +157,15 @@ impl Handshake {
         write_varuint(&mut out, self.host.len() as u32);
         out.extend_from_slice(self.host.as_bytes());
         out.extend_from_slice(&self.port.to_le_bytes());
-        out.extend_from_slice(&[0, 0]); // non ricaricare il mondo, nessuna informazione extra
+        out.extend_from_slice(&[0, 0]); // do not reload the world, no extra information
         if self.protocol.unwrap_or(0) >= PROTOCOL_26_70 {
-            out.push(0); // nessuna schermata personalizzata
+            out.push(0); // no custom screen
         }
         out
     }
 }
 
-/// Destinazione contenuta in un Transfer. Serve ai test e alla diagnosi.
+/// The destination held in a Transfer. Used by tests and diagnostics.
 pub fn read_transfer(frame: &Frame) -> Option<(String, u16)> {
     if frame.id != TRANSFER {
         return None;
@@ -196,7 +196,7 @@ pub fn encode_batch(frames: &[Frame], compressed: bool) -> Vec<u8> {
     let mut out = vec![DEFLATE];
     DeflateEncoder::new(body.as_slice(), Compression::default())
         .read_to_end(&mut out)
-        .expect("comprimere in memoria non fallisce");
+        .expect("compressing in memory cannot fail");
     out
 }
 
@@ -272,7 +272,7 @@ mod tests {
     }
 
     #[test]
-    fn la_sequenza_completa_finisce_con_il_trasferimento() {
+    fn the_full_sequence_ends_with_the_transfer() {
         for (protocol, settings_len, extra) in [(2225, 10, 0), (PROTOCOL_26_70, 11, 1)] {
             let mut h = Handshake::new("play.esempio.it", 19133);
             let settings = send(
@@ -309,7 +309,7 @@ mod tests {
     }
 
     #[test]
-    fn dati_non_validi_danno_errore_e_non_panico() {
+    fn invalid_data_gives_an_error_not_a_panic() {
         for data in [&[0xff_u8, 0x80][..], &[0, 1, 2, 3], &[9, 9], &[]] {
             assert!(decode_batch(data, true).is_err());
         }

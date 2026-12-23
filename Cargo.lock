@@ -286,11 +286,11 @@ dependencies = [
 
 [[package]]
 name = "bridge-art"
-version = "0.2.0"
+version = "0.2.1"
 
 [[package]]
 name = "bridge-cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "bridge-core",
  "clap",
@@ -300,7 +300,7 @@ dependencies = [
 
 [[package]]
 name = "bridge-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "aes",
  "bytes",
@@ -322,7 +322,7 @@ dependencies = [
 
 [[package]]
 name = "bridge-ffi"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "bridge-art",
  "bridge-core",

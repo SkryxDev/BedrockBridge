@@ -1,6 +1,6 @@
 [package]
 name = "bridge-core"
-description = "Annuncia server Minecraft Bedrock in LAN e vi trasferisce le console"
+description = "Announces Minecraft Bedrock servers on the LAN and transfers consoles to them"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

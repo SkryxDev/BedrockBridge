@@ -1,10 +1,10 @@
-//! Scrive tutti i paesaggi in una cartella, in formato PPM: `cargo run --example anteprima -- cartella`.
+//! Writes every landscape to a folder, as PPM: `cargo run --example preview -- folder`.
 
 use bridge_art::Scenery;
 use std::path::PathBuf;
 
 fn main() -> std::io::Result<()> {
-    let folder = PathBuf::from(std::env::args().nth(1).expect("manca la cartella"));
+    let folder = PathBuf::from(std::env::args().nth(1).expect("the folder is missing"));
     for scenery in Scenery::ALL {
         for (width, height) in [(94, 46), (103, 62)] {
             let mut file = format!("P6\n{width} {height}\n255\n").into_bytes();

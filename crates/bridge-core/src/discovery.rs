@@ -1,7 +1,7 @@
-//! Pacchetti di scoperta LAN (UDP 7551): cifratura, firma e formato.
+//! LAN discovery packets (UDP 7551): encryption, signature and format.
 //!
-//! Ogni datagramma è `HMAC-SHA256 || AES-256-ECB(lunghezza | tipo | mittente | versione | corpo)`.
-//! La chiave è pubblica e uguale per tutti: protegge dagli errori, non da chi ascolta.
+//! Each datagram is `HMAC-SHA256 || AES-256-ECB(length | type | sender | version | body)`.
+//! The key is public and the same for everyone: it guards against errors, not eavesdroppers.
 
 use aes::Aes256;
 use aes::cipher::{Block, BlockCipherDecrypt, BlockCipherEncrypt, KeyInit};
@@ -9,12 +9,12 @@ use hmac::{Hmac, Mac};
 use sha2::{Digest, Sha256};
 use std::sync::LazyLock;
 
-/// Porta su cui le console cercano le partite LAN.
+/// The port on which consoles look for LAN games.
 pub const DISCOVERY_PORT: u16 = 7551;
-/// Oltre questa lunghezza la console scarta un messaggio di segnalazione.
+/// Beyond this length the console discards a signaling message.
 pub const MAX_SIGNAL_LEN: usize = 1140;
 
-/// 1 dalla 26.70, 0 prima. Solo chi manda 1 capisce i messaggi con conferma.
+/// 1 from 26.70 on, 0 before. Only those who send 1 understand messages with a receipt.
 const VERSION: u64 = 1;
 const MAC_LEN: usize = 32;
 const BLOCK_LEN: usize = 16;
@@ -29,7 +29,7 @@ const ACK: u16 = 4;
 static KEY: LazyLock<[u8; 32]> =
     LazyLock::new(|| Sha256::digest(0xdead_beef_u64.to_le_bytes()).into());
 
-/// Identifica un messaggio con conferma e la sua ricevuta.
+/// Identifies a message that wants a receipt, and the receipt itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Receipt {
     pub nonce: u64,
@@ -38,11 +38,11 @@ pub struct Receipt {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Body {
-    /// "C'è qualcuno in LAN?"
+    /// "Is anyone on the LAN?"
     Request,
-    /// La scheda del mondo, già in binario.
+    /// The world's card, already in binary form.
     Response(Vec<u8>),
-    /// Un messaggio di segnalazione. `receipt` è presente se il mittente aspetta una conferma.
+    /// A signaling message. `receipt` is present if the sender expects a confirmation.
     Signal {
         recipient: u64,
         receipt: Option<Receipt>,
@@ -63,13 +63,13 @@ pub struct Packet {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum DecodeError {
-    #[error("il datagramma non è un pacchetto NetherNet")]
+    #[error("the datagram is not a NetherNet packet")]
     NotNetherNet,
-    #[error("il pacchetto è incompleto")]
+    #[error("the packet is incomplete")]
     Truncated,
-    #[error("il pacchetto contiene dati non validi")]
+    #[error("the packet contains invalid data")]
     Malformed,
-    #[error("tipo di pacchetto sconosciuto: {0}")]
+    #[error("unknown packet type: {0}")]
     UnknownKind(u16),
 }
 
@@ -123,7 +123,7 @@ pub fn decode(datagram: &[u8]) -> Result<Packet, DecodeError> {
         RELIABLE => {
             let recipient = reader.u64()?;
             let receipt = reader.receipt()?;
-            // Dentro c'è un messaggio completo, con la propria intestazione.
+            // Inside there is a whole message, with its own header.
             let (inner_kind, inner_sender, _) = reader.header()?;
             let (inner_recipient, text) = reader.message()?;
             if inner_kind != MESSAGE || inner_sender != sender || inner_recipient != recipient {
@@ -174,7 +174,7 @@ fn receipt_header(recipient: u64, receipt: Receipt) -> Vec<u8> {
 }
 
 fn mac() -> Hmac<Sha256> {
-    <Hmac<Sha256> as KeyInit>::new_from_slice(KEY.as_slice()).expect("HMAC accetta ogni chiave")
+    <Hmac<Sha256> as KeyInit>::new_from_slice(KEY.as_slice()).expect("HMAC accepts any key")
 }
 
 fn seal(payload: &[u8]) -> Vec<u8> {
@@ -218,7 +218,7 @@ impl<'a> Reader<'a> {
     }
 
     fn array<const N: usize>(&mut self) -> Result<[u8; N], DecodeError> {
-        Ok(self.take(N)?.try_into().expect("lunghezza già verificata"))
+        Ok(self.take(N)?.try_into().expect("length already checked"))
     }
 
     fn u16(&mut self) -> Result<u16, DecodeError> {
@@ -240,13 +240,13 @@ impl<'a> Reader<'a> {
         })
     }
 
-    /// Tipo, mittente e versione. La lunghezza dichiarata non serve: conta quella reale.
+    /// Type, sender and version. The declared length is not needed: the real one counts.
     fn header(&mut self) -> Result<(u16, u64, u64), DecodeError> {
         self.u16()?;
         Ok((self.u16()?, self.u64()?, self.u64()?))
     }
 
-    /// Il gioco può scrivere più testo di quanto dichiara: il messaggio prosegue fino in fondo.
+    /// The game may write more text than it declares: the message goes on to the end.
     fn message(&mut self) -> Result<(u64, String), DecodeError> {
         let recipient = self.u64()?;
         let declared = self.u32()? as usize;
@@ -265,7 +265,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn ogni_pacchetto_sopravvive_al_giro_completo() {
+    fn every_packet_survives_a_round_trip() {
         let receipt = Receipt {
             nonce: 7,
             sequence: 9,
@@ -296,8 +296,8 @@ mod tests {
     }
 
     #[test]
-    fn le_dimensioni_coincidono_con_quelle_osservate() {
-        // Richiesta di 64 byte: GeyserMC/Geyser#6853. Conferma di 80: CloudburstMC/Network#117.
+    fn sizes_match_the_observed_ones() {
+        // 64-byte request: GeyserMC/Geyser#6853. 80-byte receipt: CloudburstMC/Network#117.
         assert_eq!(encode(1, &Body::Request).len(), 64);
         let ack = Body::Ack {
             recipient: 1,
@@ -310,7 +310,7 @@ mod tests {
     }
 
     #[test]
-    fn legge_un_pacchetto_catturato_da_una_switch() {
+    fn reads_a_packet_captured_from_a_switch() {
         let hex = include_str!("../tests/fixtures/switch-26.70-connectrequest.hex");
         let packet = decode(&hex::decode(hex.trim()).unwrap()).unwrap();
         assert_eq!(packet.version, 1);
@@ -320,21 +320,21 @@ mod tests {
             ..
         } = packet.body
         else {
-            panic!("atteso un messaggio con conferma");
+            panic!("expected a message with a receipt");
         };
         assert_eq!(receipt.sequence, 6);
         assert!(text.starts_with("CONNECTREQUEST 1267263529540824164 v=0\r\n"));
     }
 
     #[test]
-    fn rifiuta_dati_estranei_o_alterati_senza_andare_in_panico() {
+    fn rejects_foreign_or_altered_data_without_panicking() {
         assert_eq!(decode(b""), Err(DecodeError::NotNetherNet));
         assert_eq!(decode(&[0; 64]), Err(DecodeError::NotNetherNet));
         let good = encode(1, &Body::Request);
         for i in 0..good.len() {
             let mut bad = good.clone();
             bad[i] ^= 1;
-            assert!(decode(&bad).is_err(), "byte {i} alterato ma accettato");
+            assert!(decode(&bad).is_err(), "byte {i} altered but accepted");
             assert!(decode(&good[..i]).is_err());
         }
     }

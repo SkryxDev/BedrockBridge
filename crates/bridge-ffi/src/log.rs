@@ -1,4 +1,4 @@
-//! Inoltra il registro tecnico all'app, che lo mostra e permette di copiarlo.
+//! Forwards the technical log to the app, which shows it and lets people copy it.
 
 use crate::BridgeListener;
 use std::fmt::{self, Write};

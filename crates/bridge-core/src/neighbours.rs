@@ -1,11 +1,11 @@
-//! I dispositivi che potrebbero trovarsi nella rete di casa.
+//! The devices that may be on the home network.
 
 use std::net::Ipv4Addr;
 
-/// Le reti domestiche hanno di solito 254 posti. Oltre questo limite scrivere a tutti è scortese.
+/// Home networks usually have 254 seats. Beyond this limit, writing to everyone is rude.
 const MAX_HOSTS: u32 = 1024;
 
-/// Tutti gli altri indirizzi delle reti private a cui è collegato questo dispositivo.
+/// Every other address on the private networks this device is connected to.
 pub(crate) fn neighbours() -> Vec<Ipv4Addr> {
     let mut found: Vec<Ipv4Addr> = if_addrs::get_if_addrs()
         .unwrap_or_default()
@@ -29,7 +29,7 @@ fn network(own: Ipv4Addr, mask: Ipv4Addr) -> Vec<Ipv4Addr> {
         return Vec::new();
     }
     let base = own_bits & mask;
-    // Il primo indirizzo indica la rete, l'ultimo è il broadcast.
+    // The first address names the network, the last one is the broadcast.
     (1..size - 1)
         .map(|host| Ipv4Addr::from(base + host))
         .filter(|address| *address != own)
@@ -41,7 +41,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn elenca_la_rete_di_casa_senza_se_stesso() {
+    fn lists_the_home_network_without_itself() {
         let found = network([192, 168, 1, 75].into(), [255, 255, 255, 0].into());
         assert_eq!(found.len(), 253);
         assert_eq!(found[0], Ipv4Addr::new(192, 168, 1, 1));
@@ -50,7 +50,7 @@ mod tests {
     }
 
     #[test]
-    fn lascia_stare_reti_pubbliche_enormi_o_punto_a_punto() {
+    fn leaves_public_huge_and_point_to_point_networks_alone() {
         let none: Vec<Ipv4Addr> = Vec::new();
         assert_eq!(network([10, 0, 0, 5].into(), [255, 0, 0, 0].into()), none);
         assert_eq!(

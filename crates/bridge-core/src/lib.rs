@@ -1,7 +1,8 @@
-//! Il core di BedrockBridge: annuncia server Minecraft Bedrock in LAN e vi trasferisce le console.
+//! The core of BedrockBridge: announces Minecraft Bedrock servers on the LAN and transfers consoles
+//! to them.
 //!
-//! La logica di rete vive tutta qui. Le app Android e iOS e il programma da terminale avviano un
-//! [`Host`] e mostrano i suoi [`HostEvent`].
+//! All the network logic lives here. The Android and iOS apps and the terminal program start
+//! a [`Host`] and show its [`HostEvent`]s.
 
 pub mod discovery;
 pub mod handshake;
@@ -9,8 +10,10 @@ mod host;
 mod neighbours;
 mod server;
 mod templates;
+mod update;
 
 pub use host::{Host, HostConfig, HostError, HostEvent, JoinError};
 pub use server::{
     AddressError, DEFAULT_PORT, ServerAddress, ServerStatus, StatusError, fetch_status,
 };
+pub use update::{Update, find_update};

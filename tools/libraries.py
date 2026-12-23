@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Scrive legal/librerie.txt: le librerie dentro le app e i testi delle loro licenze.
+"""Writes legal/libraries.txt: the libraries inside the apps and the texts of their licenses.
 
-Va rilanciato quando cambiano le dipendenze. Prima l'elenco, una riga per libreria (nome, versione e
-licenza separati da tabulazioni), poi, dopo una riga vuota, i testi, ciascuno una volta sola.
+To be run again when the dependencies change. First the list, one line per library (name, version,
+license and, if it is only there, the system, separated by tabs), then, after an empty line, the
+texts, each one only once.
 """
 
 import json
@@ -11,21 +12,21 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TARGETS = ["aarch64-linux-android", "aarch64-apple-ios"]
+TARGETS = {"android": "aarch64-linux-android", "ios": "aarch64-apple-ios"}
 NAMES = re.compile(r"^(un)?licen[cs]e|^copying|^notice|^copyright", re.I)
-# Ciò che non passa da Cargo.
+# What does not come through Cargo.
 OTHERS = [
-    ("Jetpack Compose", "2026.12.00", "Apache-2.0"),
-    ("AndroidX", "", "Apache-2.0"),
-    ("Kotlin", "2.5.0", "Apache-2.0"),
-    ("kotlinx.coroutines", "", "Apache-2.0"),
-    ("JNA", "5.19.1", "Apache-2.0"),
-    ("JetBrains Mono", "2.304", "OFL-1.1"),
+    ("Jetpack Compose", "2026.12.00", "Apache-2.0", "android"),
+    ("AndroidX", "", "Apache-2.0", "android"),
+    ("Kotlin", "2.5.0", "Apache-2.0", "android"),
+    ("kotlinx.coroutines", "", "Apache-2.0", "android"),
+    ("JNA", "5.19.1", "Apache-2.0", "android"),
+    ("JetBrains Mono", "2.304", "OFL-1.1", ""),
 ]
 
 
 def bundled(target):
-    """I pacchetti compilati dentro l'app, senza ciò che serve solo a costruirla."""
+    """The packages compiled into the app, without what is only needed to build it."""
     command = ["cargo", "metadata", "--format-version", "1", "--locked", "--filter-platform", target]
     data = json.loads(subprocess.run(command, cwd=ROOT, check=True, capture_output=True).stdout)
     packages = {package["id"]: package for package in data["packages"]}
@@ -53,8 +54,16 @@ def texts(package):
 
 
 def main():
-    crates = {(p["name"], p["version"]): p for target in TARGETS for p in bundled(target)}
-    rows = [(name, version, package["license"]) for (name, version), package in crates.items()]
+    crates, places = {}, {}
+    for system, target in TARGETS.items():
+        for package in bundled(target):
+            key = (package["name"], package["version"])
+            crates[key] = package
+            places.setdefault(key, []).append(system)
+    rows = [
+        (*key, package["license"], places[key][0] if len(places[key]) == 1 else "")
+        for key, package in crates.items()
+    ]
     rows = sorted(rows + OTHERS, key=lambda row: row[0].lower())
     found = {}
     for (name, _), package in sorted(crates.items()):
@@ -65,9 +74,9 @@ def main():
     font = (ROOT / "legal/JetBrainsMono-OFL.txt").read_text().strip("\n")
     blocks = [f"JetBrains Mono\n\n{font}"]
     blocks += [f"{', '.join(names)}\n\n{text}" for text, names in found.values()]
-    listing = "\n".join("\t".join(row) for row in rows)
-    (ROOT / "legal/librerie.txt").write_text(listing + "\n\n" + "\n\n".join(blocks) + "\n")
-    print(f"{len(rows)} librerie, {len(blocks)} testi")
+    listing = "\n".join("\t".join(row).rstrip("\t") for row in rows)
+    (ROOT / "legal/libraries.txt").write_text(listing + "\n\n" + "\n\n".join(blocks) + "\n")
+    print(f"{len(rows)} libraries, {len(blocks)} texts")
 
 
 main()

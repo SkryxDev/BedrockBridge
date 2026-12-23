@@ -1,6 +1,6 @@
 [package]
 name = "bridge-cli"
-description = "BedrockBridge da terminale"
+description = "BedrockBridge from the terminal"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

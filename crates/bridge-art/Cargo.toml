@@ -1,6 +1,6 @@
 [package]
 name = "bridge-art"
-description = "I paesaggi in pixel art di BedrockBridge"
+description = "BedrockBridge's pixel art landscapes"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

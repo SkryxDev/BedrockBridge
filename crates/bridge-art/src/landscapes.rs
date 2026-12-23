@@ -1,5 +1,5 @@
-//! I dieci paesaggi. In basso a sinistra e a destra le app scrivono il nome e mettono il pulsante,
-//! quindi ciò che conta sta al centro e in alto.
+//! The ten landscapes. The apps write the name at the bottom left and put the button at the bottom
+//! right, so what matters sits in the centre and at the top.
 
 use crate::Scenery;
 use crate::canvas::{Canvas, Dice};
@@ -43,7 +43,7 @@ fn moon(c: &mut Canvas, x: i32, y: i32) {
     c.dot(x + 4, y + 4, CRATER);
 }
 
-/// Una collina fatta di onde: `height` è la riga della cima in una certa colonna.
+/// A hill made of waves: `height` is the row of the top at a given column.
 fn ridge(c: &mut Canvas, color: u32, light: u32, height: impl Fn(f64) -> f64) {
     for x in 0..c.w {
         let y = height(f64::from(x)).round() as i32;
@@ -101,7 +101,7 @@ fn reef(c: &mut Canvas, dice: &mut Dice) {
     }
 }
 
-/// Canne di altezze diverse, aperte in cima.
+/// Tubes of different heights, open at the top.
 #[allow(clippy::too_many_arguments)]
 fn tubes(
     c: &mut Canvas,
@@ -126,7 +126,7 @@ fn tubes(
     }
 }
 
-/// Un ventaglio forato.
+/// A pierced fan.
 fn fan(c: &mut Canvas, x: i32, base: i32, radius: i32, color: u32, light: u32) {
     for y in 0..=radius {
         let half = f64::from(radius * radius - y * y).sqrt().round() as i32;
@@ -180,7 +180,7 @@ fn cottage(c: &mut Canvas, dice: &mut Dice) {
     }
     c.rect(x, ground - 10, 1, 10, TRUNK);
     c.rect(x + 17, ground - 10, 1, 10, TRUNK);
-    // Il comignolo col fumo, dietro il tetto.
+    // The smoking chimney, behind the roof.
     c.rect(x + 13, ground - 18, 3, 6, 0x6E6A78);
     for (dx, dy, glow) in [(14, 20, 0.5), (15, 22, 0.4), (15, 24, 0.3), (17, 26, 0.2)] {
         c.glaze(x + dx, ground - dy, 2, 1, STAR, glow);
@@ -248,7 +248,7 @@ fn island(c: &mut Canvas, dice: &mut Dice, x: i32, y: i32, width: i32) {
 
 fn snow(c: &mut Canvas, dice: &mut Dice) {
     c.sky(&[0x1C2B45, 0x3C5878, 0x9DB6CC]);
-    // Un'aurora leggera sopra le montagne.
+    // A faint aurora above the mountains.
     for x in 0..c.w {
         let sway = (f64::from(x) / 11.0).sin() * 2.5 + (f64::from(x) / 5.0).sin();
         let top = c.y(0.1) + sway.round() as i32;
@@ -276,7 +276,7 @@ fn snow(c: &mut Canvas, dice: &mut Dice) {
     }
 }
 
-/// Una montagna con la cima innevata, in luce a sinistra e in ombra a destra.
+/// A mountain with a snowy top, lit from the left and shaded on the right.
 fn peak(c: &mut Canvas, x: i32, top: i32, light: u32, shade: u32) {
     for y in top..c.h {
         let depth = y - top;
@@ -287,7 +287,7 @@ fn peak(c: &mut Canvas, x: i32, top: i32, light: u32, shade: u32) {
     }
 }
 
-/// La neve finisce a punte: `past` è di quanto si è sotto il suo bordo.
+/// The snow ends in spikes: `past` is how far below its edge we are.
 fn snowcap(c: &mut Canvas, x: i32, y: i32, half: i32, past: i32, light: u32, shade: u32) {
     for dx in -half..half {
         if past < [0, 1, 3, 2, 0, 2][dx.rem_euclid(6) as usize] {
@@ -353,7 +353,7 @@ fn cactus(c: &mut Canvas, x: i32, base: i32, tall: i32) {
 
 fn lava(c: &mut Canvas, dice: &mut Dice) {
     c.sky(&[0x1A0A12, 0x4A141C, 0xB8401F]);
-    // Colonne di roccia in fondo alla grotta.
+    // Columns of rock at the back of the cave.
     for (x, width) in [(0.16, 7), (0.44, 5), (0.63, 9), (0.9, 6)] {
         let left = c.x(x);
         for dx in 0..width {
@@ -394,7 +394,7 @@ fn lava(c: &mut Canvas, dice: &mut Dice) {
         let color = dice.pick(&[0xFF9A3C, 0xFFB95A, 0xB93A17]);
         c.rect(x, y, 2 + dice.below(5), 1, color);
     }
-    // Uno scoglio con il portale al centro.
+    // A rock with the portal in the middle.
     let x = c.x(0.52);
     c.rect(x - 11, lake - 2, 23, 5, 0x2B1118);
     c.rect(x - 11, lake - 2, 23, 1, 0x5A2630);
@@ -420,7 +420,7 @@ fn city(c: &mut Canvas, dice: &mut Dice) {
     let street = c.h - 6;
     skyline(c, dice, street, (0.3, 0.32), 0x34356F, 0x4A4A8C, 0.1);
     skyline(c, dice, street, (0.18, 0.42), 0x171B3C, 0x2A2F5C, 0.34);
-    // Il grattacielo più alto, con l'antenna accesa.
+    // The tallest skyscraper, with its antenna lit.
     let x = c.x(0.47);
     let top = c.y(0.2);
     c.rect(x, top, 13, street - top, 0x1D2350);
@@ -454,7 +454,7 @@ fn city(c: &mut Canvas, dice: &mut Dice) {
     }
 }
 
-/// Una fila di palazzi con finestre accese qua e là. `heights` è la fascia in cui cadono i tetti.
+/// A row of buildings with lit windows here and there. `heights` is the band the roofs fall in.
 fn skyline(
     c: &mut Canvas,
     dice: &mut Dice,
@@ -494,7 +494,7 @@ fn castle(c: &mut Canvas, dice: &mut Dice) {
     ridge(c, LEAF, LEAF_LIGHT, |x| {
         f64::from(ground) + (f64::from(middle) - x).abs() / 14.0
     });
-    // Le mura, poi le torri davanti.
+    // The walls, then the towers in front.
     wall(c, middle - 17, ground - 9, 35, 11);
     for (dx, width, tall, flag) in [
         (-21, 9, 18, 0xE0565B),
@@ -518,7 +518,7 @@ fn castle(c: &mut Canvas, dice: &mut Dice) {
     }
 }
 
-/// Un muro di pietra con i merli.
+/// A stone wall with battlements.
 fn wall(c: &mut Canvas, x: i32, top: i32, width: i32, height: i32) {
     c.rect(x, top, width, height, 0x8C93A6);
     c.rect(x, top, 1, height, 0xB4BACA);
@@ -536,7 +536,7 @@ fn wall(c: &mut Canvas, x: i32, top: i32, width: i32, height: i32) {
 fn cherry(c: &mut Canvas, dice: &mut Dice) {
     c.sky(&[0x4B5FA8, 0xA98BC9, 0xF9CBD3]);
     let far = f64::from(c.h);
-    // Un monte lontano con la cima bianca.
+    // A distant mountain with a white top.
     let (x, top) = (c.x(0.66), c.y(0.24));
     for y in top..c.h {
         let half = 3 + (y - top) * 3 / 2;
@@ -553,7 +553,7 @@ fn cherry(c: &mut Canvas, dice: &mut Dice) {
     for x in (0..c.w).step_by(9) {
         c.rect(x + dice.below(5), c.h - 2, 4, 1, 0x86BDD6);
     }
-    // Il portale rosso in mezzo.
+    // The red gate in the middle.
     let gate = c.x(0.5);
     c.rect(gate - 8, ground - 14, 17, 2, 0xC9413F);
     c.rect(gate - 9, ground - 15, 19, 1, 0x3A2430);
@@ -593,7 +593,7 @@ fn blossom(c: &mut Canvas, dice: &mut Dice, x: i32, ground: i32, size: i32) {
 fn space(c: &mut Canvas, dice: &mut Dice) {
     c.sky(&[0x07060F, 0x1B1238, 0x43215F]);
     stars(c, dice, 1.1, 1.0, 0xE9E3FF);
-    // Un pianeta con l'anello, in luce da sinistra.
+    // A ringed planet, lit from the left.
     let (x, y, radius) = (c.x(0.66), c.y(0.34), 9);
     let ring = |c: &mut Canvas, front: bool| {
         let mut previous = y + 3;
@@ -601,7 +601,7 @@ fn space(c: &mut Canvas, dice: &mut Dice) {
             let share = 1.0 - f64::from(dx * dx) / 256.0;
             let bend = (share.max(0.0).sqrt() * 3.0).round() as i32;
             let row = if front { y + bend } else { y - bend } - dx / 6;
-            // Dove l'anello scende in fretta si riempie il salto, così non resta spezzato.
+            // Where the ring drops quickly the gap is filled, so that it does not look broken.
             let from = if dx == -16 {
                 row
             } else {
@@ -629,7 +629,7 @@ fn space(c: &mut Canvas, dice: &mut Dice) {
         c.glaze(x + half / 3, y + dy, half - half / 3 + 1, 1, 0x2A1238, 0.4);
     }
     ring(c, true);
-    // Isole di pietra chiara, con un cristallo.
+    // Islands of pale stone, with a crystal.
     let base = (c.x(0.36), c.y(0.62));
     for (x, y, width) in [
         (base.0, base.1, 24),

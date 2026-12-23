@@ -1,7 +1,7 @@
-//! Una tela in cui un'unità è un pixel del disegno. I colori sono 0xRRGGBB.
+//! A canvas where one unit is one pixel of the drawing. Colors are 0xRRGGBB.
 
 const BAYER: [[u32; 4]; 4] = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-/// Quante fasce di colore ha un cielo.
+/// How many bands of color a sky has.
 const BANDS: f64 = 16.0;
 
 pub(crate) struct Canvas {
@@ -26,12 +26,12 @@ impl Canvas {
             .collect()
     }
 
-    /// La colonna a una certa frazione della larghezza.
+    /// The column at a given fraction of the width.
     pub fn x(&self, share: f64) -> i32 {
         (f64::from(self.w) * share) as i32
     }
 
-    /// La riga a una certa frazione dell'altezza.
+    /// The row at a given fraction of the height.
     pub fn y(&self, share: f64) -> i32 {
         (f64::from(self.h) * share) as i32
     }
@@ -44,7 +44,7 @@ impl Canvas {
         self.rect(x, y, 1, 1, color);
     }
 
-    /// Come [`Self::rect`], ma lascia trasparire ciò che c'è sotto.
+    /// Like [`Self::rect`], but lets what is underneath show through.
     pub fn glaze(&mut self, x: i32, y: i32, w: i32, h: i32, color: u32, opacity: f64) {
         for row in y.max(0)..(y + h).min(self.h) {
             for column in x.max(0)..(x + w).min(self.w) {
@@ -54,7 +54,7 @@ impl Canvas {
         }
     }
 
-    /// Un cielo a fasce unite con un retino, come nei vecchi videogiochi.
+    /// A sky in flat bands with dithering, as in old video games.
     pub fn sky(&mut self, stops: &[u32]) {
         let last = (stops.len() - 1) as f64;
         for y in 0..self.h {
@@ -82,7 +82,7 @@ fn mix(from: u32, to: u32, amount: f64) -> u32 {
     })
 }
 
-/// Sempre gli stessi numeri: stelle e pietre non devono cambiare posto a ogni apertura.
+/// Always the same numbers: stars and stones must not move every time the app opens.
 pub(crate) struct Dice(u32);
 
 impl Dice {
@@ -90,7 +90,7 @@ impl Dice {
         Self(seed)
     }
 
-    /// Un numero tra 0 compreso e 1 escluso.
+    /// A number from 0 included to 1 excluded.
     pub fn roll(&mut self) -> f64 {
         self.0 = self.0.wrapping_add(0x6D2B_79F5);
         let s = self.0;

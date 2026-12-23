@@ -1,17 +1,20 @@
-//! Superficie usata dalle app: avviare e fermare l'host, controllare un server, ricevere eventi.
+//! The surface used by the apps: start and stop the host, check a server, receive events.
 
 mod legal;
 mod log;
 mod scenery;
+mod update;
+mod words;
 
 use bridge_core::{DEFAULT_PORT, Host, HostConfig, HostEvent, ServerAddress, fetch_status};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 use tokio::runtime::Runtime;
+use words::Explain;
 
 uniffi::setup_scaffolding!();
 
-/// Un errore già spiegato a parole, pronto da mostrare.
+/// An error already put into words, ready to be shown.
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 #[uniffi(flat_error)]
 pub enum BridgeError {
@@ -20,8 +23,8 @@ pub enum BridgeError {
 }
 
 impl BridgeError {
-    fn new(error: impl ToString) -> Self {
-        Self::Failed(error.to_string())
+    fn new(error: impl Explain) -> Self {
+        Self::Failed(error.explain())
     }
 }
 
@@ -31,7 +34,7 @@ pub struct ServerInfo {
     pub version: String,
     pub players: i32,
     pub max_players: i32,
-    /// Il server risponde in HTTPS con un certificato valido.
+    /// The server answers over HTTPS with a valid certificate.
     pub secure: bool,
 }
 
@@ -73,7 +76,7 @@ pub enum BridgeEvent {
         console: String,
         message: String,
     },
-    /// Manca il permesso per la rete locale.
+    /// The permission for the local network is missing.
     LocalNetworkBlocked,
 }
 
@@ -86,7 +89,7 @@ impl From<HostEvent> for BridgeEvent {
             },
             HostEvent::ServerOffline { server, reason } => Self::ServerOffline {
                 server: server.to_string(),
-                message: reason.to_string(),
+                message: reason.explain(),
             },
             HostEvent::ConsoleFound { address } => Self::ConsoleFound {
                 address: address.to_string(),
@@ -107,21 +110,21 @@ impl From<HostEvent> for BridgeEvent {
             } => Self::JoinFailed {
                 server: server.to_string(),
                 console: console.to_string(),
-                message: reason.to_string(),
+                message: reason.explain(),
             },
         }
     }
 }
 
-/// Riceve ciò che accade. Viene chiamato da thread del core, mai da quello dell'interfaccia.
+/// Receives what happens. Called from the core's threads, never from the interface's.
 #[uniffi::export(with_foreign)]
 pub trait BridgeListener: Send + Sync {
     fn on_event(&self, event: BridgeEvent);
-    /// Una riga del registro tecnico, per la diagnosi.
+    /// A line of the technical log, for diagnosis.
     fn on_log(&self, line: String);
 }
 
-/// Un host in funzione.
+/// A running host.
 #[derive(uniffi::Object)]
 pub struct Bridge {
     running: Mutex<Option<(Runtime, Host)>>,
@@ -129,7 +132,7 @@ pub struct Bridge {
 
 #[uniffi::export]
 impl Bridge {
-    /// Con `sweep` si annuncia a tutta la rete, per i dispositivi che non ricevono i broadcast.
+    /// With `sweep` it announces to the whole network, for devices that do not receive broadcasts.
     #[uniffi::constructor]
     pub fn start(
         servers: Vec<String>,
@@ -158,7 +161,7 @@ impl Bridge {
         }))
     }
 
-    /// Smette di annunciare. Chiamarlo più volte non ha effetto.
+    /// Stops announcing. Calling it more than once has no effect.
     pub fn stop(&self) {
         let running = self
             .running
@@ -172,7 +175,7 @@ impl Bridge {
     }
 }
 
-/// Controlla indirizzo e porta e li unisce in forma completa. Senza porta vale la 19132.
+/// Checks address and port and joins them in full form. Without a port 19132 applies.
 #[uniffi::export]
 pub fn join_address(host: &str, port: &str) -> Result<String, BridgeError> {
     ServerAddress::from_parts(host, port)
@@ -180,11 +183,11 @@ pub fn join_address(host: &str, port: &str) -> Result<String, BridgeError> {
         .map_err(BridgeError::new)
 }
 
-/// Un indirizzo diviso come nei campi dell'app.
+/// An address split the way the app's fields are.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct AddressParts {
     pub host: String,
-    /// Vuota se è quella standard.
+    /// Empty if it is the standard one.
     pub port: String,
 }
 
@@ -206,7 +209,7 @@ pub fn split_address(address: &str) -> AddressParts {
     }
 }
 
-/// Interroga un server. Blocca per qualche secondo: va chiamato fuori dal thread dell'interfaccia.
+/// Queries a server. Blocks for a few seconds: must be called away from the interface's thread.
 #[uniffi::export]
 pub fn check_server(address: String) -> Result<ServerInfo, BridgeError> {
     let address: ServerAddress = address.parse().map_err(BridgeError::new)?;
@@ -219,13 +222,13 @@ pub fn check_server(address: String) -> Result<ServerInfo, BridgeError> {
         .map_err(BridgeError::new)
 }
 
-/// Versione del core, da riportare nel registro.
+/// The core's version, to report in the log.
 #[uniffi::export]
 pub fn core_version() -> String {
     env!("CARGO_PKG_VERSION").to_owned()
 }
 
-/// I nomi dei server possono contenere codici di colore: «§aCasa» deve diventare «Casa».
+/// Server names may contain color codes: “§aHome” must become “Home”.
 fn plain_text(name: &str) -> String {
     let mut letters = name.chars();
     let mut plain = String::new();
@@ -262,7 +265,7 @@ mod tests {
     }
 
     #[test]
-    fn avvia_riferisce_e_si_ferma() {
+    fn starts_reports_and_stops() {
         let (sender, events) = mpsc::channel();
         let listener = Arc::new(Recorder(Mutex::new(sender)));
         let bridge = Bridge::start(vec!["127.0.0.1:1".into()], false, listener.clone()).unwrap();
@@ -271,32 +274,33 @@ mod tests {
 
         bridge.stop();
         bridge.stop();
-        // Fermandosi libera la porta: deve poter ripartire subito.
+        // Stopping frees the port: it must be able to start again right away.
         Bridge::start(vec!["127.0.0.1:1".into()], true, listener)
             .unwrap()
             .stop();
     }
 
     #[test]
-    fn un_indirizzo_sbagliato_e_spiegato() {
-        assert_eq!(join_address(" Casa.it ", "").unwrap(), "casa.it:19132");
-        let error = join_address("casa.it", "x").unwrap_err();
-        assert!(error.to_string().contains("porta"));
+    fn a_wrong_address_is_explained() {
+        assert_eq!(join_address(" Home.net ", "").unwrap(), "home.net:19132");
+        let error = join_address("home.net", "x").unwrap_err();
+        // Another test may be trying out Italian at this very moment.
+        assert!(error.to_string().contains("“x”") || error.to_string().contains("«x»"));
     }
 
     #[test]
-    fn divide_un_indirizzo_nei_due_campi() {
+    fn splits_an_address_into_the_two_fields() {
         let parts = |address| {
             let AddressParts { host, port } = split_address(address);
             (host, port)
         };
-        assert_eq!(parts("casa.it:19132"), ("casa.it".into(), "".into()));
-        assert_eq!(parts("casa.it:19140"), ("casa.it".into(), "19140".into()));
+        assert_eq!(parts("home.net:19132"), ("home.net".into(), "".into()));
+        assert_eq!(parts("home.net:19140"), ("home.net".into(), "19140".into()));
     }
 
     #[test]
-    fn toglie_i_colori_dal_nome() {
-        assert_eq!(plain_text("§l§aCasa §r§7di tutti\n"), "Casa di tutti");
-        assert_eq!(plain_text("Casa§"), "Casa");
+    fn removes_colors_from_the_name() {
+        assert_eq!(plain_text("§l§aHome §r§7of all\n"), "Home of all");
+        assert_eq!(plain_text("Home§"), "Home");
     }
 }

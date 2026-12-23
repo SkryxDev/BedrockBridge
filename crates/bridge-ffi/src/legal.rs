@@ -1,47 +1,52 @@
-//! La licenza dell'app e quelle delle librerie che contiene.
+//! The app's license and those of the libraries it contains.
 
-const LICENCE: &str = include_str!("../../../LICENSE");
-const LIBRARIES: &str = include_str!("../../../legal/librerie.txt");
+const LICENSE: &str = include_str!("../../../LICENSE");
+const LIBRARIES: &str = include_str!("../../../legal/libraries.txt");
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BundledLibrary {
     pub name: String,
     pub version: String,
-    pub licence: String,
+    pub license: String,
 }
 
-/// La GPL 3.0, un paragrafo per elemento.
+/// The GPL 3.0, one paragraph per item.
 #[uniffi::export]
-pub fn licence_text() -> Vec<String> {
-    paragraphs(LICENCE)
+pub fn license_text() -> Vec<String> {
+    paragraphs(LICENSE)
 }
 
-/// Le librerie dentro l'app, in ordine alfabetico.
+/// The libraries inside the app on this system, in alphabetical order.
 #[uniffi::export]
 pub fn libraries() -> Vec<BundledLibrary> {
     LIBRARIES
         .lines()
         .take_while(|line| !line.is_empty())
+        .filter(|line| match line.split('\t').nth(3) {
+            Some("android") => !cfg!(target_os = "ios"),
+            Some("ios") => !cfg!(target_os = "android"),
+            _ => true,
+        })
         .map(|line| {
             let mut fields = line.split('\t').map(str::to_owned);
             let mut next = || fields.next().unwrap_or_default();
             BundledLibrary {
                 name: next(),
                 version: next(),
-                licence: next(),
+                license: next(),
             }
         })
         .collect()
 }
 
-/// I testi delle licenze delle librerie, un paragrafo per elemento.
+/// The texts of the libraries' licenses, one paragraph per item.
 #[uniffi::export]
-pub fn library_licences() -> Vec<String> {
+pub fn library_licenses() -> Vec<String> {
     let (_, texts) = LIBRARIES.split_once("\n\n").unwrap_or_default();
     paragraphs(texts)
 }
 
-/// Le righe sono spezzate a 80 colonne: su un telefono vanno riunite e lasciate andare a capo.
+/// Lines are broken at 80 columns: on a phone they must be joined and left to wrap.
 fn paragraphs(text: &str) -> Vec<String> {
     let mut paragraphs = Vec::new();
     let mut current = String::new();
@@ -63,14 +68,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn riunisce_le_righe_di_un_paragrafo() {
-        assert_eq!(paragraphs("  uno\ndue\n\n\ntre\n"), ["uno due", "tre"]);
+    fn joins_the_lines_of_a_paragraph() {
+        assert_eq!(paragraphs("  one\ntwo\n\n\nthree\n"), ["one two", "three"]);
     }
 
     #[test]
-    fn i_testi_legali_sono_completi() {
+    fn the_legal_texts_are_complete() {
         assert_eq!(
-            licence_text()[0],
+            license_text()[0],
             "GNU GENERAL PUBLIC LICENSE Version 3, 29 June 2007"
         );
         let libraries = libraries();
@@ -86,7 +91,7 @@ mod tests {
                 "{name}"
             );
         }
-        assert!(libraries.iter().all(|library| !library.licence.is_empty()));
-        assert!(library_licences().len() > 100);
+        assert!(libraries.iter().all(|library| !library.license.is_empty()));
+        assert!(library_licenses().len() > 100);
     }
 }

@@ -1,4 +1,4 @@
-//! BedrockBridge da terminale: stesso core delle app, utile per provare e diagnosticare.
+//! BedrockBridge from the terminal: the same core as the apps, handy for testing and diagnosis.
 
 use bridge_core::discovery::DISCOVERY_PORT;
 use bridge_core::{Host, HostConfig, HostEvent, ServerAddress, ServerStatus, fetch_status};
@@ -11,10 +11,10 @@ use tracing_subscriber::EnvFilter;
 #[command(
     name = "bedrockbridge",
     version,
-    about = "Il tuo server Bedrock nella lista LAN della console"
+    about = "Your Bedrock server in the console's LAN list"
 )]
 struct Cli {
-    /// Mostra i dettagli tecnici
+    /// Show the technical details
     #[arg(short, long, global = true)]
     verbose: bool,
     #[command(subcommand)]
@@ -23,22 +23,22 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Annuncia uno o più server sulla rete locale
+    /// Announce one or more servers on the local network
     Start {
-        /// Indirizzi, per esempio play.esempio.it:19132
+        /// Addresses, for example play.example.com:19132
         #[arg(required = true)]
         servers: Vec<ServerAddress>,
-        /// Scrive direttamente a questa console invece di aspettare che cerchi
+        /// Write directly to this console instead of waiting for it to search
         #[arg(long, value_name = "IP")]
         direct: Vec<IpAddr>,
-        /// Si annuncia a tutta la rete di casa, come fa l'app per iPhone
+        /// Announce to the whole home network, as the iPhone app does
         #[arg(long)]
         sweep: bool,
-        /// Ignora le ricerche della console, come farebbe un iPhone senza permesso
+        /// Ignore the console's searches, as an iPhone without the permission would
         #[arg(long)]
         ignore_requests: bool,
     },
-    /// Controlla se un server è raggiungibile e pronto per le console
+    /// Check whether a server is reachable and ready for consoles
     Check { server: ServerAddress },
 }
 
@@ -76,7 +76,7 @@ async fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("Errore: {error}");
+            eprintln!("Error: {error}");
             ExitCode::FAILURE
         }
     }
@@ -89,7 +89,7 @@ async fn check(server: &ServerAddress) -> Result<(), Box<dyn std::error::Error>>
 
 async fn start(config: HostConfig) -> Result<(), Box<dyn std::error::Error>> {
     let (_host, mut events) = Host::start(config).await?;
-    println!("In ascolto. Sulla console apri la lista delle partite LAN. Ctrl+C per fermare.");
+    println!("Listening. On the console, open the list of LAN games. Ctrl+C to stop.");
     loop {
         tokio::select! {
             Some(event) = events.recv() => println!("{}", line(&event)),
@@ -100,12 +100,12 @@ async fn start(config: HostConfig) -> Result<(), Box<dyn std::error::Error>> {
 
 fn describe(status: &ServerStatus) -> String {
     let https = if status.secure {
-        "HTTPS sì"
+        "HTTPS yes"
     } else {
-        "HTTPS no, Xbox 26.70 può rifiutarlo"
+        "HTTPS no, Xbox 26.70 may refuse it"
     };
     format!(
-        "«{}», versione {}, {}/{} giocatori, {https}",
+        "“{}”, version {}, {}/{} players, {https}",
         status.name, status.version, status.players, status.max_players
     )
 }
@@ -114,14 +114,14 @@ fn line(event: &HostEvent) -> String {
     match event {
         HostEvent::ServerOnline { server, status } => format!("{server}: {}", describe(status)),
         HostEvent::ServerOffline { server, reason } => format!("{server}: {reason}"),
-        HostEvent::ConsoleFound { address } => format!("Console trovata: {address}"),
-        HostEvent::Joining { server, console } => format!("{console} sta entrando in {server}"),
-        HostEvent::Transferred { server, console } => format!("{console} trasferita a {server}"),
+        HostEvent::ConsoleFound { address } => format!("Console found: {address}"),
+        HostEvent::Joining { server, console } => format!("{console} is joining {server}"),
+        HostEvent::Transferred { server, console } => format!("{console} transferred to {server}"),
         HostEvent::JoinFailed {
             server,
             console,
             reason,
-        } => format!("{console} non è entrata in {server}: {reason}"),
-        HostEvent::LocalNetworkBlocked => "Il sistema blocca la rete locale".into(),
+        } => format!("{console} did not get into {server}: {reason}"),
+        HostEvent::LocalNetworkBlocked => "The system is blocking the local network".into(),
     }
 }
