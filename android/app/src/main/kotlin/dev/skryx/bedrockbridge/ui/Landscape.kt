@@ -1,6 +1,5 @@
 package dev.skryx.bedrockbridge.ui
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -22,6 +21,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.core.graphics.createBitmap
 import dev.skryx.bedrockbridge.Photos
 import java.nio.ByteBuffer
 import kotlin.math.ceil
@@ -82,7 +82,7 @@ fun Landscape(
 
 private fun picture(scenery: Scenery, columns: Int, rows: Int): ImageBitmap {
     val pixels = renderScenery(scenery, columns.toUInt(), rows.toUInt())
-    return Bitmap.createBitmap(columns, rows, Bitmap.Config.ARGB_8888)
+    return createBitmap(columns, rows)
         .apply { copyPixelsFromBuffer(ByteBuffer.wrap(pixels)) }
         .asImageBitmap()
 }

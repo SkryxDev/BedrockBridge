@@ -35,6 +35,9 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 
 private const val TICK_MS = 70L
+
+/** L'istante che resta sullo schermo senza animazioni: il telefono sta chiamando. */
+private const val STILL_TICK = 15
 private const val LAY_BRIDGE_MS = 1_100
 
 /** Il lato di un pixel nelle scene e nei paesaggi. */
@@ -84,7 +87,7 @@ fun BridgeScene(stage: Stage, frame: SceneFrame, modifier: Modifier = Modifier) 
 /** Il battito della scena. Si ferma in secondo piano e quando le animazioni sono disattivate. */
 @Composable
 private fun rememberTicks(): State<Int> {
-    val ticks = remember { mutableIntStateOf(0) }
+    val ticks = remember { mutableIntStateOf(STILL_TICK) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val animations = LocalAnimations.current
     LaunchedEffect(lifecycle, animations) {

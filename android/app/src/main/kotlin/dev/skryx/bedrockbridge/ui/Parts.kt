@@ -62,6 +62,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.skryx.bedrockbridge.R
 
@@ -264,7 +265,7 @@ fun SwitchRow(title: String, detail: String, checked: Boolean, onChange: (Boolea
         val thumb by animateColorAsState(if (checked) Night.onLantern else Night.textSoft, label = "pomello")
         val shift by animateDpAsState(if (checked) 24.dp else 4.dp, label = "posizione")
         Box(Modifier.size(50.dp, 30.dp).background(track, CircleShape)) {
-            Box(Modifier.offset(x = shift, y = 4.dp).size(22.dp).background(thumb, CircleShape))
+            Box(Modifier.offset { IntOffset(shift.roundToPx(), 4.dp.roundToPx()) }.size(22.dp).background(thumb, CircleShape))
         }
     }
 }

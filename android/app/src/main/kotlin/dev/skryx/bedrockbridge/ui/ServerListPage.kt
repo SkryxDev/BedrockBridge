@@ -37,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -156,7 +158,8 @@ private fun ServerCard(
     val shape = RoundedCornerShape(22.dp)
     val offline = check is ServerCheck.Offline && !active
     Box(
-        modifier.clip(shape)
+        // Tutto su un livello solo: ritagliati uno per uno, gli strati lascerebbero un filo chiaro negli angoli.
+        modifier.graphicsLayer { clip = true; this.shape = shape; compositingStrategy = CompositingStrategy.Offscreen }
             .then(if (active) Modifier.border(2.dp, Night.lantern, shape) else Modifier)
             .combinedClickable(
                 role = Role.Button,
