@@ -1,0 +1,36 @@
+# macOS
+.DS_Store
+
+# Rust
+/target/
+**/*.rs.bk
+
+# Android / Gradle
+/android/.gradle/
+/android/build/
+/android/**/build/
+/android/local.properties
+/android/.idea/
+/android/**/src/main/jniLibs/
+*.apk
+*.aab
+
+# iOS / Xcode
+/ios/build/
+/ios/DerivedData/
+*.xcframework/
+xcuserdata/
+*.xcuserstate
+
+# Segreti: mai nella repo
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+.env
+.env.*
+
+# Catture di rete: possono contenere token di accesso
+*.pcap
+*.pcapng
