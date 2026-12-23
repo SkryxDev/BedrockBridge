@@ -19,6 +19,7 @@
 # iOS / Xcode
 /ios/build/
 /ios/DerivedData/
+/ios/Generated/
 *.xcframework/
 xcuserdata/
 *.xcuserstate
