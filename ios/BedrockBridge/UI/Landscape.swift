@@ -24,6 +24,17 @@ struct Landscape: View {
 private struct SceneryPicture: View {
     let scenery: Scenery
     let pixel: CGFloat
+
+    var body: some View {
+        CorePicture(name: "\(scenery)", pixel: pixel) { renderScenery(scenery: scenery, width: $0, height: $1) }
+    }
+}
+
+/// A drawing made by the core, as large as the space available. The name tells it from the others.
+struct CorePicture: View {
+    let name: String
+    var pixel = Pixel.size
+    let render: (_ columns: UInt32, _ rows: UInt32) -> Data
     @Environment(\.displayScale) private var scale
 
     var body: some View {
@@ -31,7 +42,7 @@ private struct SceneryPicture: View {
             let unit = max(1, (pixel * scale).rounded()) / scale
             let columns = max(1, Int((space.size.width / unit).rounded(.up)))
             let rows = max(1, Int((space.size.height / unit).rounded(.up)))
-            if let picture = Self.picture(scenery, columns, rows) {
+            if let picture = picture(columns, rows) {
                 Image(decorative: picture, scale: 1)
                     .interpolation(.none)
                     .antialiased(false)
@@ -45,10 +56,10 @@ private struct SceneryPicture: View {
 
     @MainActor private static let drawn = NSCache<NSString, CGImage>()
 
-    private static func picture(_ scenery: Scenery, _ columns: Int, _ rows: Int) -> CGImage? {
-        let key = "\(scenery) \(columns) \(rows)" as NSString
-        if let picture = drawn.object(forKey: key) { return picture }
-        let pixels = renderScenery(scenery: scenery, width: UInt32(columns), height: UInt32(rows))
+    private func picture(_ columns: Int, _ rows: Int) -> CGImage? {
+        let key = "\(name) \(columns) \(rows)" as NSString
+        if let picture = Self.drawn.object(forKey: key) { return picture }
+        let pixels = render(UInt32(columns), UInt32(rows))
         guard let provider = CGDataProvider(data: pixels as CFData), let space = CGColorSpace(name: CGColorSpace.sRGB),
               let picture = CGImage(
                   width: columns, height: rows, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: columns * 4,
@@ -56,7 +67,7 @@ private struct SceneryPicture: View {
                   decode: nil, shouldInterpolate: false, intent: .defaultIntent
               )
         else { return nil }
-        drawn.setObject(picture, forKey: key)
+        Self.drawn.setObject(picture, forKey: key)
         return picture
     }
 }

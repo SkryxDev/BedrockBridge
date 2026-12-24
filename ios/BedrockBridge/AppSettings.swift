@@ -4,6 +4,11 @@ import Foundation
 @MainActor
 @Observable
 final class AppSettings {
+    /// What the user plays on; nil until they have said it. It only changes words and drawings.
+    var console = allConsoles().first(where: { String(describing: $0) == UserDefaults.standard.string(forKey: "console") }) {
+        didSet { UserDefaults.standard.set(console.map(String.init(describing:)), forKey: "console") }
+    }
+
     /// Stops by itself one minute after the console has moved to the server.
     var stopsByItself = saved("stopsByItself", or: false) { didSet { save(stopsByItself, "stopsByItself") } }
     var animations = saved("animations", or: true) { didSet { save(animations, "animations") } }

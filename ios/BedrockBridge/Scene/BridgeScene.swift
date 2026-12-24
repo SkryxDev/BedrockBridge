@@ -24,6 +24,7 @@ struct BridgeScene: View {
 
     @Environment(\.displayScale) private var scale
     @Environment(\.animations) private var animations
+    @Environment(\.console) private var console
     @State private var serverSide = Slide()
     @State private var consoleSide = Slide()
     @State private var opened = Date.now
@@ -32,7 +33,9 @@ struct BridgeScene: View {
         SceneSpace(rows: PixelScene.rows(frame), scale: scale) {
             GeometryReader { space in
                 let unit = SceneSpace.unit(width: space.size.width, scale: scale)
-                let scene = PixelScene.cached(columns: max(Int((space.size.width / unit).rounded(.up)), PixelScene.minimumColumns), frame)
+                let scene = PixelScene.cached(
+                    columns: max(Int((space.size.width / unit).rounded(.up)), PixelScene.minimumColumns), frame, console
+                )
                 TimelineView(.animation(minimumInterval: Self.beat, paused: !animations)) { time in
                     let now = time.date
                     let picture = scene.render(
@@ -150,6 +153,7 @@ final class PixelScene {
     let columns: Int
     let rows: Int
     private let frame: SceneFrame
+    private let console: Console
     private let cx: Int
     private let deck: Int
     private let bedrock: Int
@@ -163,16 +167,17 @@ final class PixelScene {
     static func rows(_ frame: SceneFrame) -> Int { frame.sky + 4 * block + frame.rock }
 
     /// The backdrop is only redrawn when the size changes.
-    static func cached(columns: Int, _ frame: SceneFrame) -> PixelScene {
-        if let scene = drawn.first(where: { $0.columns == columns && $0.frame == frame }) { return scene }
-        let scene = PixelScene(columns: columns, frame)
+    static func cached(columns: Int, _ frame: SceneFrame, _ console: Console) -> PixelScene {
+        if let scene = drawn.first(where: { $0.columns == columns && $0.frame == frame && $0.console == console }) { return scene }
+        let scene = PixelScene(columns: columns, frame, console)
         drawn = drawn.suffix(3) + [scene]
         return scene
     }
 
-    private init(columns: Int, _ frame: SceneFrame) {
+    private init(columns: Int, _ frame: SceneFrame, _ console: Console) {
         self.columns = columns
         self.frame = frame
+        self.console = console
         cx = columns / 2
         deck = frame.sky
         bedrock = deck + 4 * Self.block
@@ -184,7 +189,7 @@ final class PixelScene {
         backdrop.rect(0, bedrock - Self.waterRows, columns, Self.waterRows, Ink.water)
         land()
         ground()
-        console()
+        for part in console.look.patches { draw(part, part.color, on: &backdrop) }
         server()
     }
 
@@ -214,7 +219,7 @@ final class PixelScene {
         for _ in 0..<(columns / 2) {
             let star = Star(x: random.int(columns), y: random.int(deck - 14), phase: random.int(64), glow: 0.3 + 0.2 * Float(random.int(3)))
             let behindMoon = (frame.moon - 2...frame.moon + 9).contains(star.y) && (cx - 27...cx - 15).contains(star.x)
-            let behindThings = star.y >= deck - 23 && ((cx - 8...cx + 8).contains(star.x) || star.y >= deck - 17)
+            let behindThings = star.y >= deck - 23 && ((cx - 8...cx + 8).contains(star.x) || star.x <= cx - Self.edge + 19 || star.y >= deck - 17)
             if !behindMoon && !behindThings { stars.append(star) }
         }
         for _ in 0..<8 {
@@ -282,12 +287,9 @@ final class PixelScene {
         }
     }
 
-    private func console() {
-        let x = cx - Self.edge
-        backdrop.rect(x, deck - 12, 19, 12, 0xE9EEF3)
-        backdrop.rect(x, deck - 12, 19, 1, 0xFFFFFF)
-        backdrop.rect(x, deck - 2, 19, 2, 0xC3CDD8)
-        backdrop.rect(x + 3, deck - 9, 9, 1, 0x8896A6)
+    /// The console stands to the left of the bridge.
+    private func draw(_ part: Patch, _ color: UInt32, on view: inout PixelBuffer) {
+        view.rect(cx - Self.edge + Int(part.x), deck + Int(part.y), Int(part.width), Int(part.height), color)
     }
 
     private func server() {
@@ -314,8 +316,8 @@ final class PixelScene {
 
     private func drawLights(_ view: inout PixelBuffer, _ stage: Stage, _ tick: Int) {
         let blink = (tick / 6).isMultiple(of: 2)
-        let console = stage.consoleReached ? Ink.green : stage == .waitingConsole && blink ? Ink.amber : Ink.crater
-        view.rect(cx - Self.edge + 14, deck - 9, 2, 2, console)
+        let light = stage.consoleReached ? Ink.green : stage == .waitingConsole && blink ? Ink.amber : Ink.crater
+        draw(console.look.light, light, on: &view)
         for unit in 0..<3 {
             let y = deck - 5 * (unit + 1) + 2
             let status = stage.serverReached ? Ink.green

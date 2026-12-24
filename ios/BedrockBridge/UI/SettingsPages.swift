@@ -7,6 +7,7 @@ enum Code {
 
 struct SettingsPage: View {
     let model: AppModel
+    @Environment(\.console) private var console
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -14,7 +15,14 @@ struct SettingsPage: View {
         SubPage(title: tr(.settingsTitle)) {
             SectionLabel(text: tr(.settingsGeneral))
             RowGroup {
-                SwitchRow(title: tr(.settingStops), detail: tr(.settingStopsDetail), isOn: $settings.stopsByItself, first: true)
+                Button { model.open(.console) } label: {
+                    Row(title: tr(.consoleTitle), detail: console.look.name, first: true) {
+                        PixelIcon(rows: console.look.icon, color: Night.lantern)
+                        Icon.forward.view(18, Night.hint)
+                    }
+                }
+                .buttonStyle(PressStyle())
+                SwitchRow(title: tr(.settingStops), detail: tr(.settingStopsDetail(console.look.shortName)), isOn: $settings.stopsByItself)
                 SwitchRow(title: tr(.settingAnimations), detail: tr(.settingAnimationsDetail), isOn: $settings.animations)
                 SwitchRow(title: tr(.settingVibration), detail: tr(.settingVibrationDetail), isOn: $settings.vibration)
                 SwitchRow(title: tr(.settingUpdates), detail: tr(.settingUpdatesDetail), isOn: $settings.looksForUpdates)
@@ -40,19 +48,25 @@ struct SettingsPage: View {
 }
 
 struct GuidePage: View {
+    @Environment(\.console) private var chosenConsole
+
     var body: some View {
+        let look = chosenConsole.look
+        let console = look.shortName
         SubPage(title: tr(.guideTitle)) {
             step(tr(.guide1Title), tr(.guide1Body), .idle)
-            step(tr(.guide2Title), tr(.guide2Body), .waitingConsole)
-            step(tr(.guide3Title), tr(.guide3Body), .transferred)
-            SectionLabel(text: tr(.guideTrouble))
+            step(tr(.guide2Title), tr(.guide2Body(console)), .waitingConsole)
+            step(tr(.guide3Title(console)), tr(.guide3Body(console)), .transferred)
+            SectionLabel(text: tr(.guideOnline))
+            RowGroup { hint(.check, tr(.guideSubscription(look.subscription)), first: true) }
+            SectionLabel(text: tr(.guideTrouble(console)))
             RowGroup {
                 hint(.check, tr(.guideTroubleOpen), first: true)
-                hint(.check, tr(.guideTroubleWifi))
+                hint(.check, tr(.guideTroubleWifi(console)))
                 hint(.check, tr(.guideTroublePermission))
                 hint(.check, tr(.guideTroubleVpn))
                 hint(.check, tr(.guideTroubleWait))
-                hint(.check, tr(.guideTroubleVersion))
+                hint(.check, tr(.guideTroubleVersion(console, look.minecraft)))
             }
             SectionLabel(text: tr(.listTitle))
             RowGroup { hint(.pencil, tr(.guideMoreEdit), first: true) }

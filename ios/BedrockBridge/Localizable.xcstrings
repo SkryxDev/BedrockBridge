@@ -245,13 +245,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Send the Xbox there"
+            "value": "Send the %1$@ there"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Portaci la Xbox"
+            "value": "Portaci la %1$@"
           }
         }
       }
@@ -303,6 +303,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Codice su GitHub"
+          }
+        }
+      }
+    },
+    "console_all": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Got more than one? The bridge works with all of them: only drawings and texts change."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne hai più di una? Il ponte funziona con tutte: cambiano solo disegni e testi."
+          }
+        }
+      }
+    },
+    "console_question": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What do you play on?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su cosa giochi?"
+          }
+        }
+      }
+    },
+    "console_question_detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drawings and instructions will match your console. You can change it in the settings."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adatta disegni e istruzioni alla tua console. Si cambia dalle impostazioni."
+          }
+        }
+      }
+    },
+    "console_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your console"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua console"
           }
         }
       }
@@ -483,13 +551,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The name you write only shows here. Among the Xbox's LAN games the server keeps its own."
+            "value": "The name you write only shows here. Among the %1$@'s LAN games the server keeps its own."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il nome che scrivi si vede solo qui. Tra le partite LAN della Xbox resta quello del server."
+            "value": "Il nome che scrivi si vede solo qui. Tra le partite LAN della %1$@ resta quello del server."
           }
         }
       }
@@ -517,13 +585,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All you need is the address. Then press play and the server shows up among the Xbox's LAN games."
+            "value": "All you need is the address. Then press play and the server shows up among the %1$@'s LAN games."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Basta l'indirizzo. Poi premi play e il server compare tra le partite LAN della Xbox."
+            "value": "Basta l'indirizzo. Poi premi play e il server compare tra le partite LAN della %1$@."
           }
         }
       }
@@ -551,13 +619,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ Try again from the Xbox. If it keeps happening, send the log: it's in the settings."
+            "value": "%1$@ Try again from the %2$@. If it keeps happening, send the log: it's in the settings."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ Riprova dalla Xbox. Se succede ancora, manda il registro: è nelle impostazioni."
+            "value": "%1$@ Riprova dalla %2$@. Se succede ancora, manda il registro: è nelle impostazioni."
           }
         }
       }
@@ -568,13 +636,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Xbox didn't get in"
+            "value": "The %1$@ didn't get in"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La Xbox non è entrata"
+            "value": "La %1$@ non è entrata"
           }
         }
       }
@@ -653,13 +721,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Xbox found me"
+            "value": "The %1$@ found me"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La Xbox mi ha trovato"
+            "value": "La %1$@ mi ha trovato"
           }
         }
       }
@@ -704,13 +772,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The phone makes the server show up among the Xbox's LAN games. They must be on the same home network."
+            "value": "The phone makes the server show up among the %1$@'s LAN games. They must be on the same home network."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il telefono fa comparire il server tra le partite LAN della Xbox. Devono essere sulla stessa rete di casa."
+            "value": "Il telefono fa comparire il server tra le partite LAN della %1$@. Devono essere sulla stessa rete di casa."
           }
         }
       }
@@ -738,13 +806,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In Minecraft open the list of LAN games and choose the server. Once the Xbox is through, the phone is no longer needed."
+            "value": "In Minecraft press Play, look for the LAN games (usually in the Worlds tab) and choose the server. Once the %1$@ is through, the phone is no longer needed."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "In Minecraft apri la lista delle partite LAN e scegli il server. Quando la Xbox è passata il telefono non serve più."
+            "value": "In Minecraft premi Gioca, cerca le partite LAN (di solito nella scheda Mondi) e scegli il server. Quando la %1$@ è passata il telefono non serve più."
           }
         }
       }
@@ -755,13 +823,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "3. Join from the Xbox"
+            "value": "3. Join from the %1$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "3. Entra dalla Xbox"
+            "value": "3. Entra dalla %1$@"
           }
         }
       }
@@ -817,6 +885,40 @@
         }
       }
     },
+    "guide_online": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To play online"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per giocare online"
+          }
+        }
+      }
+    },
+    "guide_subscription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You need a %1$@ subscription."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serve l'abbonamento %1$@."
+          }
+        }
+      }
+    },
     "guide_title": {
       "extractionState": "manual",
       "localizations": {
@@ -840,13 +942,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If it doesn't show up on the Xbox"
+            "value": "If it doesn't show up on the %1$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se sulla Xbox non compare"
+            "value": "Se sulla %1$@ non compare"
           }
         }
       }
@@ -891,13 +993,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Update Minecraft on the Xbox: it needs 26.60 or later."
+            "value": "Update Minecraft on the %1$@: it needs %2$@ or later."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiorna Minecraft sulla Xbox: serve la 26.60 o più recente."
+            "value": "Aggiorna Minecraft sulla %1$@: serve la %2$@ o più recente."
           }
         }
       }
@@ -942,13 +1044,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Phone and Xbox must be on the same Wi‑Fi, not on a guest network."
+            "value": "Phone and %1$@ must be on the same Wi‑Fi, not on a guest network."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telefono e Xbox devono essere sullo stesso Wi‑Fi, non su una rete per gli ospiti."
+            "value": "Telefono e %1$@ devono essere sullo stesso Wi‑Fi, non su una rete per gli ospiti."
           }
         }
       }
@@ -976,13 +1078,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Xbox is joining"
+            "value": "The %1$@ is joining"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La Xbox sta entrando"
+            "value": "La %1$@ sta entrando"
           }
         }
       }
@@ -1316,13 +1418,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The phone isn't on Wi‑Fi. Connect it to the same network as the Xbox."
+            "value": "The phone isn't on Wi‑Fi. Connect it to the same network as the %1$@."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il telefono non è collegato a un Wi‑Fi. Collegalo alla stessa rete della Xbox."
+            "value": "Il telefono non è collegato a un Wi‑Fi. Collegalo alla stessa rete della %1$@."
           }
         }
       }
@@ -1333,13 +1435,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You have a VPN on, which can hide the phone from the Xbox. If the server doesn't show up, turn it off."
+            "value": "You have a VPN on, which can hide the phone from the %1$@. If the server doesn't show up, turn it off."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hai una VPN attiva, che può nascondere il telefono alla Xbox. Se il server non compare, spegnila."
+            "value": "Hai una VPN attiva, che può nascondere il telefono alla %1$@. Se il server non compare, spegnila."
           }
         }
       }
@@ -1384,13 +1486,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Without the local network permission the Xbox can't find the phone."
+            "value": "Without the local network permission the %1$@ can't find the phone."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Senza il permesso per la rete locale la Xbox non può trovare il telefono."
+            "value": "Senza il permesso per la rete locale la %1$@ non può trovare il telefono."
           }
         }
       }
@@ -1537,13 +1639,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This server doesn't use HTTPS. If the Xbox refuses it, that's probably why."
+            "value": "This server doesn't use HTTPS. If the %1$@ refuses it, that's probably why."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questo server non usa HTTPS. Se la Xbox lo rifiuta, è probabile che la causa sia questa."
+            "value": "Questo server non usa HTTPS. Se la %1$@ lo rifiuta, è probabile che la causa sia questa."
           }
         }
       }
@@ -1605,13 +1707,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A minute after the Xbox gets through"
+            "value": "A minute after the %1$@ gets through"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un minuto dopo che la Xbox passa"
+            "value": "Un minuto dopo che la %1$@ passa"
           }
         }
       }
@@ -2115,13 +2217,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xbox sent to %1$@"
+            "value": "%2$@ sent to %1$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xbox mandata su %1$@"
+            "value": "%2$@ mandata su %1$@"
           }
         }
       }
@@ -2217,13 +2319,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Minecraft and choose “%1$@” among the LAN games. Keep this app open."
+            "value": "Open Minecraft, press Play and choose “%1$@” among the LAN games. Keep this app open."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apri Minecraft e scegli «%1$@» tra le partite LAN. Tieni aperta quest'app."
+            "value": "Apri Minecraft, premi Gioca e scegli «%1$@» tra le partite LAN. Tieni aperta quest'app."
           }
         }
       }
@@ -2234,13 +2336,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Over to the Xbox"
+            "value": "Over to the %1$@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ora tocca alla Xbox"
+            "value": "Ora tocca alla %1$@"
           }
         }
       }

@@ -3,6 +3,7 @@ import SwiftUI
 struct ServerListPage: View {
     let model: AppModel
     @Environment(\.scenePhase) private var phase
+    @Environment(\.console) private var console
     @Environment(\.animations) private var animations
 
     var body: some View {
@@ -61,7 +62,7 @@ struct ServerListPage: View {
             Text(.emptyTitle).type(.titleLarge)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, 4).padding(.top, 20)
-            Text(.emptyBody)
+            Text(.emptyBody(console.look.shortName))
                 .type(.bodyMedium, Night.textSoft)
                 .padding(.horizontal, 4).padding(.top, 6).padding(.bottom, 20)
             MainButton(text: tr(.addTitle)) { model.edit(nil) }
@@ -78,6 +79,7 @@ private struct ServerCard: View {
     let onMenu: () -> Void
 
     @State private var pressed = false
+    @Environment(\.console) private var console
 
     private var offline: Bool {
         if case .offline = check { return !active }
@@ -128,7 +130,7 @@ private struct ServerCard: View {
         } onPressingChanged: { pressed = $0 }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
-        .accessibilityHint(active ? tr(.cardReopen) : tr(.cardPlay))
+        .accessibilityHint(active ? tr(.cardReopen) : tr(.cardPlay(console.look.shortName)))
         .accessibilityAction(.default, onPlay)
         .accessibilityAction(named: tr(.menuEdit), onMenu)
     }

@@ -27,6 +27,7 @@ struct RootView: View {
         }
         .background(Night.bedrock)
         .environment(\.animations, model.settings.animations && !reduceMotion)
+        .environment(\.console, model.settings.console ?? .xbox)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .photosPicker(isPresented: $model.pickingPhoto, selection: $chosenPhoto, matching: .images)
         .onChange(of: chosenPhoto) { _, item in
@@ -45,6 +46,7 @@ struct RootView: View {
     private func page(_ page: Page) -> some View {
         switch page {
         case .edit: if let draft = model.draft { EditPage(model: model, draft: draft) }
+        case .console: ConsolePage(model: model)
         case .settings: SettingsPage(model: model)
         case .guide: GuidePage()
         case .log: LogPage(lines: model.bridge.log)

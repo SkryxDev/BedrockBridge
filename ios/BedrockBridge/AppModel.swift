@@ -1,7 +1,7 @@
 import PhotosUI
 import SwiftUI
 
-enum Page: Hashable { case edit, settings, guide, log, credits, license, libraries }
+enum Page: Hashable { case console, edit, settings, guide, log, credits, license, libraries }
 
 enum NetworkNotice { case noWifi, vpn }
 
@@ -40,6 +40,7 @@ final class AppModel {
     init() {
         settings = AppSettings()
         bridge = BridgeModel(settings: settings)
+        if settings.console == nil { pages = [.console] }
         let used = Set(list.servers.compactMap(\.photo))
         Task { await Photos.keepOnly(used) }
     }

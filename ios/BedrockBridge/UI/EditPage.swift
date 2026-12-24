@@ -9,6 +9,7 @@ struct EditPage: View {
     @FocusState private var focus: Slot?
     @State private var choosing = false
     @Environment(\.animations) private var animations
+    @Environment(\.console) private var console
 
     private var adding: Bool { draft.original == nil }
 
@@ -22,7 +23,7 @@ struct EditPage: View {
                         fields
                         Text(adding
                             ? tr(.addNote)
-                            : tr(.editNote))
+                            : tr(.editNote(console.look.shortName)))
                             .type(.bodySmall, Night.textSoft)
                             .padding(.top, 18).padding(.bottom, 24)
                     }

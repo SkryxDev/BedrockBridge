@@ -12,6 +12,8 @@ struct PlayPanel: View {
 
     @Environment(\.animations) private var animations
     @Environment(\.openURL) private var openURL
+    @Environment(\.console) private var chosenConsole
+    private var console: String { chosenConsole.look.shortName }
 
     var body: some View {
         BottomPanel(visible: open, onDismiss: onHide) {
@@ -22,8 +24,8 @@ struct PlayPanel: View {
                     words
                     if let notice, !state.blocked {
                         Text(notice == .noWifi
-                            ? tr(.networkNone)
-                            : tr(.networkVpn))
+                            ? tr(.networkNone(console))
+                            : tr(.networkVpn(console)))
                             .type(.bodySmall, Night.lanternLight)
                             .padding(14)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -66,7 +68,7 @@ struct PlayPanel: View {
                 .contentTransition(.opacity)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if waiting && !state.blocked && state.server?.secure == false {
-                Text(.serverInsecure)
+                Text(.serverInsecure(console))
                     .type(.bodySmall, Night.lantern)
             }
         }
@@ -76,7 +78,7 @@ struct PlayPanel: View {
 
     private var told: (head: String, body: String) {
         if state.blocked {
-            return (tr(.permissionTitle), tr(.permissionDenied))
+            return (tr(.permissionTitle), tr(.permissionDenied(console)))
         }
         let detail = state.error?.asSentence ?? ""
         // Among the LAN games the server appears under the name it gave itself, not the one chosen in the app.
@@ -86,17 +88,18 @@ struct PlayPanel: View {
         case .startFailed: (tr(.startFailedTitle), detail)
         case .contacting: (tr(.contactingTitle), tr(.contactingBody))
         case .serverDown: (tr(.downTitle), tr(.downBody(detail)))
-        case .waitingConsole: (tr(.waitingTitle), tr(.waitingBody(inGame)))
-        case .consoleFound: (tr(.foundTitle), tr(.foundBody(inGame)))
-        case .joining: (tr(.joiningTitle), tr(.joiningBody))
-        case .joinFailed: (tr(.failedTitle), tr(.failedBody(detail)))
-        case .transferred: (tr(.transferredTitle(title)), tr(.transferredBody))
+        case .waitingConsole: (tr(.waitingTitle(console)), tr(.waitingBody(inGame)))
+        case .consoleFound: (tr(.foundTitle(console)), tr(.foundBody(inGame)))
+        case .joining: (tr(.joiningTitle(console)), tr(.joiningBody))
+        case .joinFailed: (tr(.failedTitle(console)), tr(.failedBody(detail, console)))
+        case .transferred: (tr(.transferredTitle(title, console)), tr(.transferredBody))
         }
     }
 }
 
 private struct Steps: View {
     let stage: Stage
+    @Environment(\.console) private var chosenConsole
 
     private enum Step {
         case later, now, done, wrong
@@ -114,7 +117,7 @@ private struct Steps: View {
     var body: some View {
         HStack(spacing: 8) {
             box(Glyphs.server, tr(.stepServer), server)
-            box(Glyphs.console, "Xbox", console)
+            box(chosenConsole.look.icon, chosenConsole.look.shortName, console)
             box(Glyphs.pad, tr(.stepGame), game)
         }
         .fixedSize(horizontal: false, vertical: true)
