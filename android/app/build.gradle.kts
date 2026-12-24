@@ -68,6 +68,9 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.core.ktx)
     implementation(libs.jna) { artifact { type = "aar" } }
+    testImplementation(libs.junit)
+    // On the computer Android's own JSON classes are empty shells.
+    testImplementation(libs.json)
 }
 
 /** Compiles the Rust core for phones. Cargo already knows what changed, so it is always asked. */

@@ -14,6 +14,16 @@
 		BB0000000000000000000130 /* jetbrains_mono_extrabold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000131 /* jetbrains_mono_extrabold.ttf */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		BB0000000000000000000200 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BB0000000000000000000070 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BB0000000000000000000050;
+			remoteInfo = BedrockBridge;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		BB0000000000000000000011 /* bridge_ffi.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = bridge_ffi.swift; path = Generated/bridge_ffi.swift; sourceTree = "<group>"; };
 		BB0000000000000000000012 /* BedrockBridge.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BedrockBridge.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -23,10 +33,12 @@
 		BB0000000000000000000111 /* jetbrains_mono_semibold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = jetbrains_mono_semibold.ttf; sourceTree = "<group>"; };
 		BB0000000000000000000121 /* jetbrains_mono_bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = jetbrains_mono_bold.ttf; sourceTree = "<group>"; };
 		BB0000000000000000000131 /* jetbrains_mono_extrabold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = jetbrains_mono_extrabold.ttf; sourceTree = "<group>"; };
+		BB0000000000000000000201 /* BedrockBridgeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BedrockBridgeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		BB0000000000000000000020 /* BedrockBridge */ = {isa = PBXFileSystemSynchronizedRootGroup; path = BedrockBridge; sourceTree = "<group>"; };
+		BB0000000000000000000202 /* BedrockBridgeTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = BedrockBridgeTests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -44,6 +56,7 @@
 			isa = PBXGroup;
 			children = (
 				BB0000000000000000000020 /* BedrockBridge */,
+				BB0000000000000000000202 /* BedrockBridgeTests */,
 				BB0000000000000000000011 /* bridge_ffi.swift */,
 				BB0000000000000000000013 /* Info.plist */,
 				BB0000000000000000000014 /* build-core.sh */,
@@ -68,6 +81,7 @@
 			isa = PBXGroup;
 			children = (
 				BB0000000000000000000012 /* BedrockBridge.app */,
+				BB0000000000000000000201 /* BedrockBridgeTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -96,6 +110,25 @@
 			productReference = BB0000000000000000000012 /* BedrockBridge.app */;
 			productType = "com.apple.product-type.application";
 		};
+		BB0000000000000000000203 /* BedrockBridgeTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BB0000000000000000000208 /* Build configuration list for PBXNativeTarget "BedrockBridgeTests" */;
+			buildPhases = (
+				BB0000000000000000000204 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BB0000000000000000000205 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				BB0000000000000000000202 /* BedrockBridgeTests */,
+			);
+			name = BedrockBridgeTests;
+			productName = BedrockBridgeTests;
+			productReference = BB0000000000000000000201 /* BedrockBridgeTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -121,6 +154,7 @@
 			projectRoot = "";
 			targets = (
 				BB0000000000000000000050 /* BedrockBridge */,
+				BB0000000000000000000203 /* BedrockBridgeTests */,
 			);
 		};
 /* End PBXProject section */
@@ -170,7 +204,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BB0000000000000000000204 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		BB0000000000000000000205 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BB0000000000000000000050 /* BedrockBridge */;
+			targetProxy = BB0000000000000000000200 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		BB0000000000000000000090 /* Debug */ = {
@@ -261,6 +310,34 @@
 			};
 			name = Release;
 		};
+		BB0000000000000000000206 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.skryx.bedrockbridge.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Generated";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BedrockBridge.app/BedrockBridge";
+			};
+			name = Debug;
+		};
+		BB0000000000000000000207 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.skryx.bedrockbridge.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Generated";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BedrockBridge.app/BedrockBridge";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -278,6 +355,15 @@
 			buildConfigurations = (
 				BB0000000000000000000090 /* Debug */,
 				BB0000000000000000000091 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BB0000000000000000000208 /* Build configuration list for PBXNativeTarget "BedrockBridgeTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BB0000000000000000000206 /* Debug */,
+				BB0000000000000000000207 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -18,10 +18,33 @@ struct SavedServer: Codable, Hashable, Identifiable {
     var title: String { [nickname, name, shownAddress].first { !$0.isEmpty } ?? "" }
 }
 
+extension SavedServer {
+    /// Must understand what every earlier version wrote: only the address is essential.
+    init(from decoder: any Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        address = try fields.decode(String.self, forKey: .address)
+        name = (try? fields.decode(String.self, forKey: .name)) ?? ""
+        scenery = (try? fields.decode(Scenery.self, forKey: .scenery)) ?? chooseScenery(name: name, address: address, used: [])
+        nickname = (try? fields.decode(String.self, forKey: .nickname)) ?? ""
+        photo = try? fields.decode(String.self, forKey: .photo)
+    }
+}
+
+/// A server that cannot be read does not take the others with it.
+private struct Readable: Decodable {
+    let server: SavedServer?
+
+    init(from decoder: any Decoder) { server = try? SavedServer(from: decoder) }
+}
+
 extension Scenery: Codable {
     public init(from decoder: any Decoder) throws {
-        let name = try decoder.singleValueContainer().decode(String.self)
-        self = allScenery().first { String(describing: $0) == name } ?? .reef
+        let container = try decoder.singleValueContainer()
+        let name = try container.decode(String.self)
+        guard let known = allScenery().first(where: { String(describing: $0) == name }) else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "No landscape is called \(name)")
+        }
+        self = known
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -37,10 +60,13 @@ final class ServerList {
     private static let key = "servers"
 
     private(set) var servers: [SavedServer]
+    @ObservationIgnored private let phone: UserDefaults
 
-    init() {
-        let data = UserDefaults.standard.data(forKey: Self.key) ?? Data()
-        servers = (try? JSONDecoder().decode([SavedServer].self, from: data)) ?? []
+    init(_ phone: UserDefaults = .standard) {
+        self.phone = phone
+        let read = phone.data(forKey: Self.key).flatMap { try? JSONDecoder().decode([Readable].self, from: $0) } ?? []
+        var seen = Set<String>()
+        servers = read.compactMap(\.server).filter { seen.insert($0.address).inserted }
     }
 
     func find(_ address: String) -> SavedServer? { servers.first { $0.address == address } }
@@ -63,6 +89,6 @@ final class ServerList {
     private func save(_ updated: [SavedServer]) {
         guard updated != servers else { return }
         servers = updated
-        UserDefaults.standard.set(try? JSONEncoder().encode(updated), forKey: Self.key)
+        phone.set(try? JSONEncoder().encode(updated), forKey: Self.key)
     }
 }

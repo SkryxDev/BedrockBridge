@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import uniffi.bridge_ffi.Scenery
 import uniffi.bridge_ffi.chooseScenery
@@ -26,8 +27,11 @@ data class SavedServer(
     val title get() = nickname.ifEmpty { name.ifEmpty { shownAddress } }
 }
 
+/** Which landscape suits a server, given its name, its address and the landscapes already taken. */
+typealias SceneryChoice = (name: String, address: String, used: List<Scenery>) -> Scenery
+
 /** The servers saved on the phone, in the order they are shown. */
-class ServerList(private val preferences: SharedPreferences) {
+class ServerList(private val preferences: SharedPreferences, private val choose: SceneryChoice = ::chooseScenery) {
     var servers by mutableStateOf(read())
         private set
 
@@ -59,25 +63,34 @@ class ServerList(private val preferences: SharedPreferences) {
         .put("nickname", server.nickname)
         .putOpt("photo", server.photo)
 
-    private fun read(): List<SavedServer> = runCatching {
-        val json = JSONArray(preferences.getString(KEY, null) ?: "[]")
+    /**
+     * Must understand what every earlier version wrote. Only the address is essential, and a server that
+     * cannot be read does not take the others with it.
+     */
+    private fun read(): List<SavedServer> {
+        val json = try {
+            JSONArray(preferences.getString(KEY, null) ?: return emptyList())
+        } catch (_: JSONException) {
+            return emptyList()
+        }
         val read = mutableListOf<SavedServer>()
         for (index in 0 until json.length()) {
-            val item = json.getJSONObject(index)
-            val address = item.getString("address")
-            val name = item.getString("name")
+            val item = json.optJSONObject(index) ?: continue
+            val address = item.optString("address")
+            if (address.isEmpty() || read.any { it.address == address }) continue
+            val name = item.optString("name")
             read += SavedServer(
                 address = address,
                 name = name,
                 // Versions before 0.2.0 had no landscapes.
                 scenery = Scenery.entries.firstOrNull { it.name == item.optString("scenery") }
-                    ?: chooseScenery(name, address, read.map(SavedServer::scenery)),
+                    ?: choose(name, address, read.map(SavedServer::scenery)),
                 nickname = item.optString("nickname"),
                 photo = item.optString("photo").ifEmpty { null },
             )
         }
-        read
-    }.getOrDefault(emptyList())
+        return read
+    }
 
     private companion object {
         const val KEY = "servers"
