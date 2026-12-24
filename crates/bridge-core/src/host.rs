@@ -1,7 +1,7 @@
 //! The LAN host: announces the servers, welcomes the console and transfers it.
 
 use crate::discovery::{self, Body, Receipt};
-use crate::handshake::Handshake;
+use crate::handshake::{Handshake, NEWEST_TRIED};
 use crate::neighbours::neighbours;
 use crate::server::{ServerAddress, ServerStatus, StatusError, fetch_status};
 use bytes::Bytes;
@@ -104,8 +104,21 @@ pub enum JoinError {
     Interrupted,
     #[error("this version of Minecraft behaves in an unexpected way ({0})")]
     Protocol(String),
+    #[error("this Minecraft is newer than BedrockBridge knows: look for an update of the app")]
+    NewerMinecraft,
     #[error("network error on this device ({0})")]
     Io(String),
+}
+
+impl JoinError {
+    /// A game that gets lost halfway through usually does so because Minecraft has changed.
+    fn with_version(self, protocol: Option<u32>) -> Self {
+        let newer = protocol.is_some_and(|protocol| protocol > NEWEST_TRIED);
+        match self {
+            Self::Interrupted | Self::Protocol(_) if newer => Self::NewerMinecraft,
+            other => other,
+        }
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -523,13 +536,20 @@ impl Shared {
         }
 
         let server = &self.worlds[&world].server;
-        let handshake = Handshake::new(server.host.clone(), server.port);
+        let mut handshake = Handshake::new(server.host.clone(), server.port);
         let result = tokio::time::timeout(
             JOIN_WITHIN,
-            serve(socket, answered.connection, handshake, signals, on_transfer),
+            serve(
+                socket,
+                answered.connection,
+                &mut handshake,
+                signals,
+                on_transfer,
+            ),
         )
         .await
-        .unwrap_or(Err(JoinError::Interrupted));
+        .unwrap_or(Err(JoinError::Interrupted))
+        .map_err(|error| error.with_version(handshake.protocol()));
         if result == Err(JoinError::NoConnection) {
             let failure = Signal::error(
                 offer.connection_id,
@@ -602,7 +622,7 @@ impl Shared {
 async fn serve(
     socket: UdpSocket,
     mut connection: Connection,
-    mut handshake: Handshake,
+    handshake: &mut Handshake,
     mut signals: mpsc::UnboundedReceiver<Signal>,
     on_transfer: impl Fn(),
 ) -> Result<(), JoinError> {
@@ -732,4 +752,20 @@ fn card(status: &ServerStatus, session_id: &str) -> Vec<u8> {
     data.serialize(&mut out)
         .expect("writing in memory cannot fail");
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_minecraft_newer_than_the_tried_one_is_blamed_for_getting_lost() {
+        let newer = Some(NEWEST_TRIED + 1);
+        let lost = || JoinError::Interrupted;
+        assert_eq!(lost().with_version(newer), JoinError::NewerMinecraft);
+        assert_eq!(lost().with_version(Some(NEWEST_TRIED)), lost());
+        assert_eq!(lost().with_version(None), lost());
+        let unreachable = JoinError::NoConnection;
+        assert_eq!(unreachable.clone().with_version(newer), unreachable);
+    }
 }

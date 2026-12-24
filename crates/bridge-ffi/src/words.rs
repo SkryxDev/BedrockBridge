@@ -76,6 +76,9 @@ impl Explain for JoinError {
             Self::Protocol(detail) => {
                 format!("questa versione di Minecraft si comporta in modo inatteso ({detail})")
             }
+            Self::NewerMinecraft => "questo Minecraft è più nuovo di quelli che BedrockBridge \
+                                     conosce: guarda se c'è un aggiornamento dell'app"
+                .into(),
             Self::Io(detail) => format!("errore di rete su questo dispositivo ({detail})"),
         }
     }

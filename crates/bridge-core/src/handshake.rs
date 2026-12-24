@@ -23,6 +23,10 @@ const PLAYER_AUTH_INPUT: u32 = 144;
 const ITEM_REGISTRY: u32 = 162;
 const REQUEST_NETWORK_SETTINGS: u32 = 193;
 
+/// The newest version a real console got in with. To be raised after a successful trial, once
+/// tools/minecraft.py has nothing left to say about it.
+pub const NEWEST_TRIED: u32 = 2259; // v1.26.71
+
 const PROTOCOL_26_70: u32 = 2259;
 const COMPRESSION_THRESHOLD: usize = 256;
 const MAX_BATCH: u64 = 4 << 20;
@@ -52,7 +56,7 @@ impl Frame {
     }
 
     fn template(id: u32, hex: &str) -> Self {
-        Self::new(id, hex::decode(hex).expect("modello esadecimale valido"))
+        Self::new(id, hex::decode(hex).expect("valid hexadecimal template"))
     }
 }
 
@@ -273,7 +277,11 @@ mod tests {
 
     #[test]
     fn the_full_sequence_ends_with_the_transfer() {
-        for (protocol, settings_len, extra) in [(2225, 10, 0), (PROTOCOL_26_70, 11, 1)] {
+        for (protocol, settings_len, extra) in [
+            (2225, 10, 0),
+            (PROTOCOL_26_70, 11, 1),
+            (NEWEST_TRIED + 1, 11, 1),
+        ] {
             let mut h = Handshake::new("play.esempio.it", 19133);
             let settings = send(
                 &mut h,

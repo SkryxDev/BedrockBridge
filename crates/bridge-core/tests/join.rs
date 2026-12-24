@@ -187,7 +187,7 @@ async fn play(media: UdpSocket, mut connection: Connection) -> (String, u16) {
                 SessionOutput::Wait(wait) => {
                     wake = Instant::now() + wait.min(Duration::from_millis(200));
                 }
-                SessionOutput::Event(SessionEvent::Failed) => panic!("connessione caduta"),
+                SessionOutput::Event(SessionEvent::Failed) => panic!("the connection dropped"),
                 SessionOutput::Event(SessionEvent::Ready) => {
                     replies.push((193, 2259_u32.to_be_bytes().to_vec()));
                 }
