@@ -196,7 +196,7 @@ don't have.
 - [x] Choice of console, sharing, shortcuts, updates from inside the app
 - [ ] iPhone with a real console
 - [ ] PlayStation and Switch
-- [ ] First public release
+- [x] First public release
 
 ## Privacy
 

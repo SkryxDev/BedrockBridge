@@ -9,8 +9,8 @@ build the apps**.
 |---|---|
 | Consoles | Xbox first, then PlayStation and Nintendo Switch. The app asks which one and speaks accordingly |
 | Servers | Both the ones we run and other people's |
-| Distribution | Private for now: APK for Android, manual install on iPhone |
-| Code | Private now, open once it's ready. GPL 3.0 |
+| Distribution | GitHub releases: APK for Android, manual install on iPhone |
+| Code | Open source since 24 December 2026, GPL 3.0 |
 | Core | Rust, shared by every app |
 | Android | Kotlin with Jetpack Compose |
 | iOS | Swift with SwiftUI |
@@ -84,8 +84,8 @@ cause if the Xbox doesn't get in. If a server turns up where it really is needed
 - [x] English and Italian
 - [x] License
 - [x] APK signed with a definitive key
-- [x] First release, 0.2.1, while the repository is still private
-- [ ] Repository public, with GitHub Pages serving `docs/` from `main`: shared links and the notice of new versions need
+- [x] First release, 0.2.1, while the repository was still private
+- [x] Repository public, with GitHub Pages serving `docs/` from `main`: shared links and the notice of new versions need
       both
 
 ## Risks
@@ -147,7 +147,7 @@ Built on the Mac, without GitHub Actions. Each release carries two files:
 
 The app looks at GitHub's latest release to tell people there is a new version, so the tag must be the version number,
 such as `v0.3.0`. The Android app downloads the file ending in `.apk`, and checks its size and SHA-256 against the ones
-GitHub publishes. All this works only once the repository is public.
+GitHub publishes.
 
 The APK is signed with the definitive key in `~/.bedrockbridge/`, which is not in the repository. Without that folder
 Gradle uses the computer's debug key, which is fine for trying the app but not for a release. **The folder needs a

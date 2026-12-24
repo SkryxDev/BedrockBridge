@@ -109,7 +109,7 @@ Server: Bedrock Dedicated Server e Geyser con NetherNet attivo. Ha funzionato an
 - [x] Scelta della console, condivisione, scorciatoie, aggiornamenti da dentro l'app
 - [ ] iPhone con una console vera
 - [ ] PlayStation e Switch
-- [ ] Prima release pubblica
+- [x] Prima release pubblica
 
 Architettura, istruzioni per compilare e note di protocollo sono nel [README inglese](README.md#architecture). Se vuoi
 dare una mano, parti da [CONTRIBUTING.md](CONTRIBUTING.md) (in inglese): la cosa più utile è una prova con una console
