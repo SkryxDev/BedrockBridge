@@ -39,11 +39,17 @@ class MainActivity : ComponentActivity() {
     private val askToAdd =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { model.edit(null) }
 
+    private val askToInstall =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            if (model.updater.mayInstall()) model.installUpdate()
+        }
+
     private val actions = PhoneActions(
         onPlay = ::play,
         onStop = ::stop,
         onAdd = ::add,
         onShareLog = ::shareLog,
+        onUpdate = ::update,
         onOpenPage = { open(Intent(Intent.ACTION_VIEW, it.toUri())) },
         onOpenSettings = {
             open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
@@ -95,6 +101,19 @@ class MainActivity : ComponentActivity() {
     /** Without the permission a home server would look offline already while adding it. */
     private fun add() {
         if (canUseLocalNetwork()) model.edit(null) else askToAdd.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+    }
+
+    private fun update(page: String) {
+        when {
+            model.update?.apk == null -> open(Intent(Intent.ACTION_VIEW, page.toUri()))
+            model.updater.mayInstall() -> model.installUpdate()
+            else -> try {
+                val app = Uri.fromParts("package", packageName, null)
+                askToInstall.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, app))
+            } catch (_: ActivityNotFoundException) {
+                open(Intent(Intent.ACTION_VIEW, page.toUri()))
+            }
+        }
     }
 
     private fun checkNetwork(): NetworkNotice? {

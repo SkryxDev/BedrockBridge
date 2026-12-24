@@ -16,4 +16,4 @@ pub use host::{Host, HostConfig, HostError, HostEvent, JoinError};
 pub use server::{
     AddressError, DEFAULT_PORT, ServerAddress, ServerStatus, StatusError, fetch_status,
 };
-pub use update::{Update, find_update};
+pub use update::{DownloadError, Package, Update, download, find_update};

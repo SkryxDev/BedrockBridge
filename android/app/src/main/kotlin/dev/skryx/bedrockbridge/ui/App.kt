@@ -41,6 +41,8 @@ class PhoneActions(
     /** Talking to a home server may need a permission first. */
     val onAdd: () -> Unit,
     val onShareLog: (String) -> Unit,
+    /** Installs the new version, or opens its page if there is nothing to install. */
+    val onUpdate: (page: String) -> Unit,
     /** Opens a page on GitHub. */
     val onOpenPage: (String) -> Unit,
     val onOpenSettings: () -> Unit,
@@ -124,8 +126,10 @@ fun App(model: AppModel, phone: PhoneActions) = CompositionLocalProvider(
         model.update,
         // It must not cover what the user is doing: it waits for the list or the settings.
         visible = model.updateOpen && !model.panelOpen && menu == null && model.pages.last() in AnnouncesUpdates,
+        updater = model.updater,
         onLater = model::postponeUpdate,
-        onOpen = { model.updateOpen = false; phone.onOpenPage(it) },
+        onUpdate = phone.onUpdate,
+        onOpen = phone.onOpenPage,
     )
 }
 

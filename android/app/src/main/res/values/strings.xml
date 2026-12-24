@@ -121,7 +121,16 @@
     <string name="update_news">What\'s new</string>
     <string name="update_now">Tap to update</string>
     <string name="update_later">Later</string>
-    <string name="update_download">Download</string>
+    <string name="update_install">Update</string>
+    <string name="update_permission">The first time, Android asks you to let BedrockBridge install apps. It only needs it for its own updates.</string>
+    <string name="update_downloading">Downloading version %1$s</string>
+    <string name="update_progress">%1$d of %2$d MB</string>
+    <string name="update_cancel">Cancel</string>
+    <string name="update_confirm_title">Now confirm it to Android</string>
+    <string name="update_confirm_detail">When it\'s done, open BedrockBridge again: your servers are still there.</string>
+    <string name="update_failed_title">The update didn\'t work</string>
+    <string name="update_refused">Android didn\'t install the update (%1$s).</string>
+    <string name="update_retry">Try again</string>
 
     <!-- How to use it -->
     <string name="guide_title">How to use it</string>

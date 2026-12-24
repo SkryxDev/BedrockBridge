@@ -1,7 +1,7 @@
 //! What the core says to people, in the app's language. English is the errors' own text.
 
 use bridge_art::Scenery;
-use bridge_core::{AddressError, HostError, JoinError, StatusError};
+use bridge_core::{AddressError, DownloadError, HostError, JoinError, StatusError};
 use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -93,6 +93,25 @@ impl Explain for HostError {
                 "la porta {port} è occupata: chiudi Minecraft o altre app simili su questo dispositivo"
             ),
             Self::Io(error) => format!("impossibile aprire la rete locale: {error}"),
+        }
+    }
+
+    fn english(&self) -> String {
+        self.to_string()
+    }
+}
+
+impl Explain for DownloadError {
+    fn italian(&self) -> String {
+        match self {
+            Self::Network => {
+                "lo scaricamento si è fermato: controlla la connessione e riprova".into()
+            }
+            Self::Damaged => "il file scaricato non è quello pubblicato: riprova".into(),
+            Self::Storage(error) => {
+                format!("non riesco a salvare l'aggiornamento su questo dispositivo: {error}")
+            }
+            Self::Cancelled => "scaricamento annullato".into(),
         }
     }
 

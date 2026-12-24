@@ -49,9 +49,11 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     var update by mutableStateOf<Update?>(null)
         private set
     var updateOpen by mutableStateOf(false)
+    val updater = AppUpdater(application, viewModelScope)
     private var nextLook = 0L
 
     init {
+        viewModelScope.launch { updater.tidy() }
         viewModelScope.launch { photos.keepOnly(list.servers.mapNotNullTo(mutableSetOf(), SavedServer::photo)) }
     }
 
@@ -106,13 +108,25 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         if (!settings.looksForUpdates || now < nextLook) return
         nextLook = now + LOOK_AGAIN_MS
         viewModelScope.launch {
-            val found = withContext(Dispatchers.IO) { findUpdate(BuildConfig.VERSION_NAME) } ?: return@launch
-            update = found
+            val found = look() ?: return@launch
             if (found.version != settings.postponedUpdate) updateOpen = true
         }
     }
 
+    private suspend fun look() =
+        withContext(Dispatchers.IO) { findUpdate(BuildConfig.VERSION_NAME) }?.also { update = it }
+
+    fun installUpdate() {
+        viewModelScope.launch {
+            // Allowing installations can close the app: when it comes back it has to look again.
+            val found = update ?: look() ?: return@launch
+            updateOpen = true
+            found.apk?.let { updater.start(found.version, it) }
+        }
+    }
+
     fun postponeUpdate() {
+        updater.cancel()
         settings.postponedUpdate = update?.version
         updateOpen = false
     }
