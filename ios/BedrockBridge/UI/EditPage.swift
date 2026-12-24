@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Adds a server or edits one.
 struct EditPage: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     let model: AppModel
     @Bindable var draft: Draft
 
@@ -124,8 +125,9 @@ struct EditPage: View {
         let name = [nickname, draft.name].first { !$0.isEmpty } ?? (adding ? tr(.addUntitled) : tr(.editUntitled))
         return VStack(alignment: .leading, spacing: 0) {
             Text(status).type(.bodySmall, color)
+                .fixedSize(horizontal: false, vertical: true)
             Text(name).type(.headlineLarge)
-                .lineLimit(2)
+                .lineLimit(textSize.isAccessibilitySize ? 4 : 2)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.bottom, 20)
         }
@@ -145,7 +147,9 @@ struct EditPage: View {
                 .onSubmit { focus = .host }
                 .padding(.bottom, 14)
             }
-            HStack(spacing: 12) {
+            let stacked = textSize.isAccessibilitySize
+            let layout = stacked ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(spacing: 12))
+            layout {
                 Field(label: tr(.addressLabel), hint: tr(.addressHint), text: $draft.host, slot: Slot.host, focus: $focus, wrong: draft.error != nil)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
@@ -154,10 +158,11 @@ struct EditPage: View {
                     .onSubmit(save)
                 Field(label: tr(.portLabel), hint: "19132", text: $draft.port, slot: Slot.port, focus: $focus)
                     .keyboardType(.numberPad)
-                    .frame(width: 104)
+                    .frame(width: stacked ? nil : 104)
             }
             Text(draft.error?.asSentence ?? tr(.portNote))
                 .type(.bodySmall, draft.error == nil ? Night.textSoft : Night.alarm)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 10)
         }
     }

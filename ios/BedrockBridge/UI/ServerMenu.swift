@@ -82,6 +82,7 @@ struct ServerMenu: View {
 
 /// What a panel holds: a title, a line below it and the rest.
 struct PanelPage<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     let title: String
     let detail: String?
     @ViewBuilder let content: Content
@@ -90,7 +91,7 @@ struct PanelPage<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             PanelHandle().frame(maxWidth: .infinity)
             Text(title).type(.titleLarge)
-                .lineLimit(2)
+                .lineLimit(textSize.isAccessibilitySize ? 4 : 2)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, 6).padding(.top, 6)
             if let detail {

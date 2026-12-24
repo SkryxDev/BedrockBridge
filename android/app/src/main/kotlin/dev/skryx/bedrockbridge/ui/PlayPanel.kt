@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -78,10 +79,16 @@ fun PlayPanel(
                     color = Night.lanternLight,
                 )
             }
-            Row(
-                Modifier.height(IntrinsicSize.Max).padding(bottom = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) { Steps(shown.stage) }
+            if (hasLargeText()) {
+                Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Steps(shown.stage) { icon, name, detail, step -> StepLine(icon, name, detail, step) }
+                }
+            } else {
+                Row(
+                    Modifier.height(IntrinsicSize.Max).padding(bottom = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) { Steps(shown.stage) { icon, name, detail, step -> StepBox(icon, name, detail, step) } }
+            }
         }
     }
 }
@@ -116,7 +123,7 @@ private fun Words(
                 Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
                 color = Night.text,
-                maxLines = 2,
+                maxLines = if (hasLargeText()) 4 else 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -151,7 +158,7 @@ private fun Words(
 private enum class Step(val color: Color) { Later(Night.hint), Now(Night.lantern), Done(Night.grass), Wrong(Night.alarm) }
 
 @Composable
-private fun RowScope.Steps(stage: Stage) {
+private fun Steps(stage: Stage, show: @Composable (icon: List<String>, name: String, detail: String, step: Step) -> Unit) {
     val (server, serverText) = when (stage) {
         Stage.Idle, Stage.StartFailed -> Step.Later to R.string.step_later
         Stage.Contacting -> Step.Now to R.string.step_server_calling
@@ -170,22 +177,43 @@ private fun RowScope.Steps(stage: Stage) {
         Stage.Transferred -> Step.Done to R.string.step_game_done
         else -> Step.Later to R.string.step_game_later
     }
-    StepBox(ServerIcon, stringResource(R.string.step_server), stringResource(serverText), server)
+    show(ServerIcon, stringResource(R.string.step_server), stringResource(serverText), server)
     val look = LocalConsole.current.look
-    StepBox(look.icon, look.shortName, stringResource(consoleText), console)
-    StepBox(PadIcon, stringResource(R.string.step_game), stringResource(gameText), game)
+    show(look.icon, look.shortName, stringResource(consoleText), console)
+    show(PadIcon, stringResource(R.string.step_game), stringResource(gameText), game)
+}
+
+@Composable
+private fun Modifier.stepFrame(step: Step, color: Color): Modifier {
+    val shape = RoundedCornerShape(18.dp)
+    val marked = step == Step.Now || step == Step.Wrong
+    return background(Night.panel, shape)
+        .border(if (marked) 2.dp else 1.dp, if (marked) color else Night.line, shape)
+        .semantics(mergeDescendants = true) {}
+}
+
+@Composable
+private fun StepLine(icon: List<String>, name: String, detail: String, step: Step) {
+    val color by animateColorAsState(step.color, label = "color")
+    Row(
+        Modifier.fillMaxWidth().stepFrame(step, color).padding(horizontal = 16.dp, vertical = 11.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(32.dp), Alignment.Center) { PixelIcon(icon, color) }
+        Column {
+            Text(name, style = MaterialTheme.typography.labelSmall, color = if (step == Step.Later) Night.hint else Night.text)
+            Text(detail, style = MaterialTheme.typography.labelSmall, color = color)
+        }
+    }
 }
 
 @Composable
 private fun RowScope.StepBox(icon: List<String>, name: String, detail: String, step: Step) {
-    val shape = RoundedCornerShape(18.dp)
     val color by animateColorAsState(step.color, label = "color")
-    val marked = step == Step.Now || step == Step.Wrong
     Column(
-        Modifier.weight(1f).fillMaxHeight().heightIn(min = 80.dp).background(Night.panel, shape)
-            .border(if (marked) 2.dp else 1.dp, if (marked) color else Night.line, shape)
-            .padding(horizontal = 4.dp, vertical = 11.dp)
-            .semantics(mergeDescendants = true) {},
+        Modifier.weight(1f).fillMaxHeight().heightIn(min = 80.dp).stepFrame(step, color)
+            .padding(horizontal = 4.dp, vertical = 11.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.height(20.dp), Alignment.Center) { PixelIcon(icon, color) }

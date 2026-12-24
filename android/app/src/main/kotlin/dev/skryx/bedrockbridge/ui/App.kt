@@ -1,5 +1,6 @@
 package dev.skryx.bedrockbridge.ui
 
+import android.animation.ValueAnimator
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -53,7 +54,8 @@ class PhoneActions(
 @Composable
 fun App(model: AppModel, phone: PhoneActions) = CompositionLocalProvider(
     LocalPhotos provides model.photos,
-    LocalAnimations provides model.settings.animations,
+    // The phone's own "remove animations" counts too.
+    LocalAnimations provides (model.settings.animations && ValueAnimator.areAnimatorsEnabled()),
     LocalConsole provides (model.settings.console ?: Console.XBOX),
 ) {
     val state by BridgeState.ui.collectAsStateWithLifecycle()

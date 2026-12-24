@@ -183,6 +183,7 @@ private fun ServerCard(
     val menu = stringResource(R.string.card_menu)
     val up = stringResource(R.string.card_up)
     val down = stringResource(R.string.card_down)
+    val lines = if (hasLargeText()) 2 else 1
     Box(
         // All on a single layer: clipped one by one, the layers would leave a light thread in the corners.
         modifier.graphicsLayer { clip = true; this.shape = shape; compositingStrategy = CompositingStrategy.Offscreen }
@@ -206,7 +207,7 @@ private fun ServerCard(
         Spacer(
             Modifier.matchParentSize().background(
                 Brush.verticalGradient(
-                    0.48f to Color.Transparent, 0.72f to Night.shade.copy(alpha = 0.55f), 1f to Night.shade.copy(alpha = 0.9f),
+                    (if (lines > 1) 0.15f else 0.48f) to Color.Transparent, (if (lines > 1) 0.5f else 0.72f) to Night.shade.copy(alpha = 0.55f), 1f to Night.shade.copy(alpha = 0.9f),
                 ),
             ),
         )
@@ -222,7 +223,7 @@ private fun ServerCard(
                         server.title,
                         style = MaterialTheme.typography.titleMedium,
                         color = Night.text,
-                        maxLines = 1,
+                        maxLines = lines,
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (server.title != server.shownAddress) {
@@ -230,7 +231,7 @@ private fun ServerCard(
                             server.shownAddress,
                             style = MaterialTheme.typography.bodySmall,
                             color = Night.textOnPicture,
-                            maxLines = 1,
+                            maxLines = lines,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }

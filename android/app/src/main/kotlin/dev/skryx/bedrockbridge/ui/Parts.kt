@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -54,6 +55,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -274,6 +277,11 @@ fun SwitchRow(title: String, detail: String, checked: Boolean, onChange: (Boolea
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BottomPanel(visible: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    // A bit of the page always stays uncovered, to tap and close.
+    val density = LocalDensity.current
+    val tallest = with(density) {
+        (LocalWindowInfo.current.containerSize.height - WindowInsets.statusBars.getTop(density)).toDp() - 24.dp
+    }
     val state = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     LaunchedEffect(visible) { if (!visible) state.hide() }
     if (!visible && !state.isVisible) return
@@ -289,8 +297,12 @@ fun BottomPanel(visible: Boolean, onDismiss: () -> Unit, content: @Composable Co
         properties = ModalBottomSheetProperties(
             isAppearanceLightStatusBars = false, isAppearanceLightNavigationBars = false,
         ),
-    ) { Column(Modifier.verticalScroll(rememberScrollState()), content = content) }
+    ) { Column(Modifier.heightIn(max = tallest).verticalScroll(rememberScrollState()), content = content) }
 }
+
+/** With the text this large, what stands side by side no longer fits. */
+@Composable
+fun hasLargeText(): Boolean = LocalDensity.current.fontScale >= 1.5f
 
 @Composable
 fun PanelHandle(modifier: Modifier = Modifier) {

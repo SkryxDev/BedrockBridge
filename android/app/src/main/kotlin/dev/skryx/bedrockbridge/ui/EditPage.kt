@@ -157,7 +157,7 @@ private fun Headline(draft: Draft) {
             Modifier.padding(bottom = 20.dp).semantics { heading() },
             style = MaterialTheme.typography.headlineLarge,
             color = Night.text,
-            maxLines = 2,
+            maxLines = if (hasLargeText()) 4 else 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -175,21 +175,34 @@ private fun Fields(draft: Draft, onSubmit: () -> Unit) {
             Modifier.padding(bottom = 14.dp), filter = InputTransformation.maxLengthTrim(40),
         )
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    val host = @Composable { modifier: Modifier ->
         Field(
             draft.host, stringResource(R.string.address_label), stringResource(R.string.address_hint),
             KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, KeyboardType.Uri, ImeAction.Next), next,
-            Modifier.weight(1f).onFocusChanged {
+            modifier.onFocusChanged {
                 if (hostHadFocus && !it.hasFocus) draft.splitHost()
                 hostHadFocus = it.hasFocus
             },
             error = draft.error,
         )
+    }
+    val port = @Composable { modifier: Modifier ->
         Field(
             draft.port, stringResource(R.string.port_label), "19132",
             KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), onSubmit,
-            Modifier.width(104.dp), filter = InputTransformation.maxLengthTrim(5),
+            modifier, filter = InputTransformation.maxLengthTrim(5),
         )
+    }
+    if (hasLargeText()) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            host(Modifier.fillMaxWidth())
+            port(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            host(Modifier.weight(1f))
+            port(Modifier.width(104.dp))
+        }
     }
     Text(
         draft.error?.let(::sentence) ?: stringResource(R.string.port_note),

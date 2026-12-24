@@ -112,7 +112,7 @@ fun PanelPage(title: String, detail: String?, content: @Composable () -> Unit) {
             Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp).semantics { heading() },
             style = MaterialTheme.typography.titleLarge,
             color = Night.text,
-            maxLines = 2,
+            maxLines = if (hasLargeText()) 4 else 2,
             overflow = TextOverflow.Ellipsis,
         )
         if (detail != null) {

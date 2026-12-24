@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Half a screen that rises after play: the bridge being built and how far we are.
 struct PlayPanel: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     let open: Bool
     let state: BridgeState
     /// What the user calls the server.
@@ -51,7 +52,7 @@ struct PlayPanel: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 12) {
                 Text(told.head).type(.titleLarge)
-                    .lineLimit(2)
+                    .lineLimit(textSize.isAccessibilitySize ? 4 : 2)
                     .contentTransition(.opacity)
                     .accessibilityAddTraits(.isHeader)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -100,6 +101,7 @@ struct PlayPanel: View {
 private struct Steps: View {
     let stage: Stage
     @Environment(\.console) private var chosenConsole
+    @Environment(\.dynamicTypeSize) private var textSize
 
     private enum Step {
         case later, now, done, wrong
@@ -115,7 +117,9 @@ private struct Steps: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        // With the text this large, three boxes side by side no longer fit.
+        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        layout {
             box(Glyphs.server, tr(.stepServer), server)
             box(chosenConsole.look.icon, chosenConsole.look.shortName, console)
             box(Glyphs.pad, tr(.stepGame), game)
@@ -150,15 +154,29 @@ private struct Steps: View {
     private func box(_ icon: [String], _ name: String, _ progress: (step: Step, detail: String)) -> some View {
         let (step, detail) = progress
         let marked = step == .now || step == .wrong
-        return VStack(spacing: 0) {
-            PixelIcon(rows: icon, color: step.color).frame(height: 20)
-            Text(name).type(.labelSmall, step == .later ? Night.hint : Night.text).padding(.top, 3)
+        let stacked = textSize.isAccessibilitySize
+        let words = Group {
+            Text(name).type(.labelSmall, step == .later ? Night.hint : Night.text)
             Text(detail).type(.step, step.color)
         }
-        .multilineTextAlignment(.center)
+        return Group {
+            if stacked {
+                HStack(spacing: 14) {
+                    PixelIcon(rows: icon, color: step.color).frame(width: 32, height: 20)
+                    VStack(alignment: .leading, spacing: 0) { words }
+                }
+                .padding(.horizontal, 12)
+            } else {
+                VStack(spacing: 0) {
+                    PixelIcon(rows: icon, color: step.color).frame(height: 20).padding(.bottom, 3)
+                    words
+                }
+                .multilineTextAlignment(.center)
+            }
+        }
         .padding(.horizontal, 4)
         .padding(.vertical, 11)
-        .frame(maxWidth: .infinity, minHeight: 80, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, minHeight: stacked ? nil : 80, maxHeight: .infinity, alignment: stacked ? .leading : .top)
         .background(Night.panel, in: .rect(cornerRadius: 18))
         .overlay {
             RoundedRectangle(cornerRadius: 18).strokeBorder(marked ? step.color : Night.line, lineWidth: marked ? 2 : 1)

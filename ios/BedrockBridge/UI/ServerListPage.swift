@@ -148,6 +148,7 @@ private struct ServerCard: View {
     let onMenu: () -> Void
 
     @Environment(\.console) private var console
+    @Environment(\.dynamicTypeSize) private var textSize
 
     private var offline: Bool {
         if case .offline = check { return !active }
@@ -166,7 +167,7 @@ private struct ServerCard: View {
                         Text(server.shownAddress).type(.bodySmall, Night.textOnPicture)
                     }
                 }
-                .lineLimit(1)
+                .lineLimit(textSize.isAccessibilitySize ? 2 : 1)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Icon.play.view(26, offline ? Night.textOnPicture : Night.onLantern)
                     .frame(width: 56, height: 56)
@@ -179,7 +180,8 @@ private struct ServerCard: View {
         .background {
             LinearGradient(
                 stops: [
-                    .init(color: Night.shade.opacity(0), location: 0.48), .init(color: Night.shade.opacity(0.55), location: 0.72),
+                    .init(color: Night.shade.opacity(0), location: textSize.isAccessibilitySize ? 0.15 : 0.48),
+                    .init(color: Night.shade.opacity(0.55), location: textSize.isAccessibilitySize ? 0.5 : 0.72),
                     .init(color: Night.shade.opacity(0.9), location: 1),
                 ],
                 startPoint: .top, endPoint: .bottom
