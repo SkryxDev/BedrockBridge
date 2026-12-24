@@ -7,7 +7,7 @@ build the apps**.
 
 | Topic | Choice |
 |---|---|
-| First console | Xbox |
+| Consoles | Xbox first, then PlayStation and Nintendo Switch. The app asks which one and speaks accordingly |
 | Servers | Both the ones we run and other people's |
 | Distribution | Private for now: APK for Android, manual install on iPhone |
 | Code | Private now, open once it's ready. GPL 3.0 |
@@ -48,8 +48,8 @@ reports as having no HTTPS.
 - Adding and editing, with the address checked right away
 - Play panel that shows every step, and what to do on the console
 - Foreground service, so the system doesn't close the app while it waits for the console
-- Explanations when something is wrong: no Wi-Fi, server offline, missing HTTPS
-- Notice when a new version is out on GitHub
+- Explanations when something is wrong: no Wi-Fi, VPN, server offline, missing HTTPS
+- New versions found on GitHub, downloaded, checked and installed from inside the app
 
 ## Phase 3 · iOS app
 
@@ -57,20 +57,36 @@ reports as having no HTTPS.
 - [x] An IPA to install by hand, with [instructions](IPHONE.md)
 - [ ] A real iPhone and a real console
 
-## Phase 4 · Servers without HTTPS
+## Phase 4 · Version 0.3.0
+
+- [x] Choice of console, with its own drawings, words and guide
+- [x] The list of servers survives every update, with tests that read the lists of past versions
+- [x] Sharing a server with a link or a QR code, through [a page](index.html) that never learns the address
+- [x] Moving servers by dragging them, or with the actions of the screen reader
+- [x] Starting a server from the app's icon, and on Android from an icon of its own
+- [x] Hard cases: Wi-Fi that drops and comes back, a VPN turned on halfway, the phone locked and in deep sleep, a
+      console that doesn't get in
+- [x] Very large text, tablets, the system's reduced motion
+- [x] [A tool](../tools/minecraft.py) that says whether a new Minecraft changes something we rely on
+- [ ] A PlayStation and a Switch, tried by someone who has them
+
+Left out on purpose: announcing every server at once, and a linking service.
+
+## Servers without HTTPS
 
 This was meant to be a linking service, because others had reported that Xbox 26.70 refuses servers without HTTPS. Our
 test says otherwise, so for now **there is nothing to build**: the app only mentions the missing HTTPS as a possible
 cause if the Xbox doesn't get in. If a server turns up where it really is needed, the idea is
 [further down](#if-https-were-needed-after-all).
 
-## Phase 5 · Finishing touches and opening up
+## Phase 5 · Opening up
 
 - [x] English and Italian
 - [x] License
 - [x] APK signed with a definitive key
-- [ ] A look through the git history before making the repository public
 - [x] First release, 0.2.1, while the repository is still private
+- [ ] Repository public, with GitHub Pages serving `docs/` from `main`: shared links and the notice of new versions need
+      both
 
 ## Risks
 
@@ -78,7 +94,7 @@ cause if the Xbox doesn't get in. If a server turns up where it really is needed
 |---|---|---|
 | iPhone doesn't receive broadcasts | High | The app writes to every address in the home network; otherwise Android or a computer |
 | Some Xbox insists on HTTPS | Low, after the field test | Linking service, only if it turns out to be needed |
-| A Minecraft update breaks everything | Medium | Protocol isolated in the core, automatic tests, an eye on [Mojang's notes](https://github.com/Mojang/bedrock-protocol-docs) |
+| A Minecraft update breaks everything | Medium | Protocol isolated in the core, automatic tests, [`tools/minecraft.py`](../tools/minecraft.py) at every new version. If a newer console gets lost, the app says so |
 | The `nethernet` library is young | Medium | Pinned version; our fixes offered to the original project |
 
 ## If HTTPS were needed after all
@@ -130,7 +146,8 @@ Built on the Mac, without GitHub Actions. Each release carries two files:
 - the **IPA**, from `./ios/build-ipa.sh`
 
 The app looks at GitHub's latest release to tell people there is a new version, so the tag must be the version number,
-such as `v0.3.0`. The notice works only once the repository is public.
+such as `v0.3.0`. The Android app downloads the file ending in `.apk`, and checks its size and SHA-256 against the ones
+GitHub publishes. All this works only once the repository is public.
 
 The APK is signed with the definitive key in `~/.bedrockbridge/`, which is not in the repository. Without that folder
 Gradle uses the computer's debug key, which is fine for trying the app but not for a release. **The folder needs a

@@ -1,0 +1,106 @@
+<!doctype html>
+<!--
+  Where shared links lead: https://skryxdev.github.io/BedrockBridge/#play.example.com:19132
+  The server's address is after the #, so the browser keeps it to itself: it is not sent to GitHub.
+  The rules for the links are in crates/bridge-core/src/share.rs.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#10151f">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>BedrockBridge</title>
+<style>
+  :root { --bedrock: #10151f; --panel: #1b2433; --line: #33415a; --text: #eef3f8; --soft: #a7b4c5; --lantern: #ffb36b; --on-lantern: #2e1804; }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px;
+    background: var(--bedrock); color: var(--text);
+    font: 1rem/1.55 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, "Roboto Mono", Consolas, monospace;
+  }
+  main { width: 100%; max-width: 34rem; }
+  img { display: block; width: 100%; height: auto; border-radius: 12px; }
+  h1 { font-size: 1.5rem; line-height: 1.3; margin: 28px 4px 8px; text-wrap: balance; }
+  p { color: var(--soft); margin: 0 4px; }
+  #address {
+    margin: 20px 0 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 18px;
+    background: var(--panel); color: var(--text); font-size: 1.1rem; overflow-wrap: anywhere; user-select: all;
+  }
+  a { color: var(--lantern); }
+  a:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+  .main {
+    display: block; margin: 20px 0; padding: 17px; border-radius: 20px; text-align: center;
+    background: var(--lantern); color: var(--on-lantern); font-weight: 700; text-decoration: none;
+  }
+  .main:active { opacity: .85; }
+  footer { margin: 28px 4px 0; font-size: .85rem; color: #8794a8; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <img id="banner" src="assets/banner.svg" alt="" width="1280" height="420">
+  <h1 id="title">Your Bedrock server, on your console</h1>
+  <p id="body">BedrockBridge makes a Minecraft Bedrock server show up among the console's LAN games. No ads, no tracking.</p>
+  <p id="address" hidden></p>
+  <a id="open" class="main" href="https://github.com/SkryxDev/BedrockBridge/releases/latest">Download the app</a>
+  <p id="missing" hidden><span>Nothing happens? You don't have the app yet:</span> <a href="https://github.com/SkryxDev/BedrockBridge/releases/latest">download it</a>, <span>then come back to this page.</span></p>
+  <footer><span id="about">Open source, GPL 3.0.</span> <a href="https://github.com/SkryxDev/BedrockBridge">GitHub</a></footer>
+</main>
+<script>
+  const italian = navigator.language.toLowerCase().startsWith("it");
+  const words = italian ? {
+    title: "Il tuo server Bedrock, sulla console",
+    body: "BedrockBridge fa comparire un server Minecraft Bedrock tra le partite LAN della console. Niente pubblicità, niente tracciamento.",
+    download: "Scarica l'app",
+    invited: "Ti hanno mandato un server",
+    how: "Aprilo in BedrockBridge: lo trovi già scritto, devi solo aggiungerlo.",
+    open: "Apri in BedrockBridge",
+    missing: ["Non succede niente? Non hai ancora l'app:", "scaricala", "poi torna su questa pagina."],
+    about: "Open source, GPL 3.0.",
+  } : {
+    title: "Your Bedrock server, on your console",
+    body: "BedrockBridge makes a Minecraft Bedrock server show up among the console's LAN games. No ads, no tracking.",
+    download: "Download the app",
+    invited: "Someone sent you a server",
+    how: "Open it in BedrockBridge: it's already filled in, all you have to do is add it.",
+    open: "Open in BedrockBridge",
+    missing: ["Nothing happens? You don't have the app yet:", "download it", "then come back to this page."],
+    about: "Open source, GPL 3.0.",
+  };
+  const byId = (id) => document.getElementById(id);
+  const downloads = byId("open").href;
+  if (italian) byId("banner").src = "assets/banner-it.svg";
+
+  /** The address after the #, or nothing if it isn't one. */
+  function shared() {
+    let text = location.hash.slice(1);
+    try { text = decodeURIComponent(text); } catch { return null; }
+    const [, host, port] = text.match(/^([a-z0-9](?:[a-z0-9._-]*[a-z0-9])?)(?::(\d{1,5}))?\/?$/i) ?? [];
+    if (!host || host.length > 253 || (port && (+port < 1 || +port > 65535))) return null;
+    return port ? `${host}:${port}` : host;
+  }
+
+  function show() {
+    const address = shared();
+    document.documentElement.lang = italian ? "it" : "en";
+    byId("title").textContent = address ? words.invited : words.title;
+    byId("body").textContent = address ? words.how : words.body;
+    byId("address").textContent = address ?? "";
+    byId("open").textContent = address ? words.open : words.download;
+    byId("open").href = address ? `bedrockbridge://add/${address}` : downloads;
+    byId("address").hidden = byId("missing").hidden = !address;
+    const [before, after] = byId("missing").querySelectorAll("span");
+    before.textContent = words.missing[0];
+    byId("missing").querySelector("a").textContent = words.missing[1];
+    after.textContent = words.missing[2];
+    byId("about").textContent = words.about;
+  }
+  addEventListener("hashchange", show);
+  show();
+</script>
+</body>
+</html>

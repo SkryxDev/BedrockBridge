@@ -74,6 +74,17 @@ mentions the missing HTTPS as a possible cause.
 If an Xbox does refuse your server, a Let's Encrypt certificate is enough, with Caddy or in
 [Geyser's settings][geyser-https].
 
+## What comes next
+
+Mojang publishes a description of every packet, for releases and previews. [`tools/minecraft.py`](../tools/minecraft.py)
+compares the ones our small server exchanges. The outcome on 24 December 2026:
+
+- **26.70 → 26.71**: nothing we use has changed.
+- **1.27.0-preview.22** (protocol 2272): an optional field about chat in StartGame, and a compression we don't choose. The
+  bridge should keep working as it is, but nobody has tried it yet.
+
+Discovery on the local network and HTTPS are not in those descriptions: only a real console tells.
+
 ## Rust libraries
 
 [`nethernet`](https://crates.io/crates/nethernet) 0.1.1 (Apache-2.0) covers discovery, signaling, ICE, DTLS, SCTP and

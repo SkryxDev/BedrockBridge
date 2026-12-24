@@ -102,7 +102,7 @@ fn describe(status: &ServerStatus) -> String {
     let https = if status.secure {
         "HTTPS yes"
     } else {
-        "HTTPS no, Xbox 26.70 may refuse it"
+        "HTTPS no, the console may refuse it"
     };
     format!(
         "“{}”, version {}, {}/{} players, {https}",

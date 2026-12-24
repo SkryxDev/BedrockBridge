@@ -27,7 +27,7 @@ LAN e tu entri.
 Niente pubblicità, niente tracciamento, niente DNS da cambiare sulla console.
 
 <p align="center">
-  <img src="docs/assets/screens-it.png" alt="La lista dei server, il pannello di play, la console che va sul server e gli sfondi" width="100%">
+  <img src="docs/assets/screens-it.png" alt="La lista dei server, il pannello di play, la scelta della console e un server condiviso con un codice QR" width="100%">
 </p>
 
 ## Perché esiste
@@ -65,16 +65,27 @@ Serve l'indirizzo, e la porta se non è la solita 19132. Nient'altro.
 
 **Per installarla:** su Android apri l'APK, su iPhone segui la [guida con iloader](docs/IPHONE.it.md).
 
-Tieni premuto un server per modificarlo, toglierlo o cambiargli sfondo, con uno dei dieci paesaggi o con una tua foto.
-L'app parla italiano e inglese e segue la lingua del telefono.
+### Cos'altro fa
+
+- **La tua console.** Xbox, PlayStation o Nintendo Switch: ne scegli una e l'app parla della tua. Il ponte funziona con
+  tutte.
+- **Condividere un server.** Lo tieni premuto e scegli *Condividi*: il tuo amico inquadra il codice QR o apre il link
+  che gli mandi.
+- **Partire dalla schermata Home.** Tieni premuta l'icona dell'app per trovare i tuoi primi server. Su Android un
+  server può avere un'icona tutta sua.
+- **La lista come vuoi tu.** Trascini un server per spostarlo. Lo tieni premuto per modificarlo, toglierlo o cambiargli
+  sfondo, con uno dei dieci paesaggi o con una tua foto.
+- **Aggiornamenti.** L'app ti dice quando esce una versione nuova. Su Android la scarica e la installa anche.
+- **Per tutti.** Italiano e inglese, secondo la lingua del telefono. Testi molto grandi, lettori di schermo e tablet.
 
 ### Cosa funziona con cosa
 
 | | Stato | Note |
 |---|---|---|
 | **Xbox** | ✅ Funziona | Provata su una Xbox vera con Minecraft 26.71 |
-| **PlayStation, Switch** | Da provare | Stesso meccanismo LAN |
-| **Android** | ✅ Funziona | Da Android 8 in poi, come APK |
+| **PlayStation** | Da provare | Stesso meccanismo LAN, da Minecraft 26.60 |
+| **Nintendo Switch** | Da provare | Stesso meccanismo LAN, da Minecraft 26.70 |
+| **Android** | ✅ Funziona | Da Android 8 in poi, telefoni e tablet, come APK |
 | **iPhone** | Funziona sul simulatore | Si [installa a mano](docs/IPHONE.it.md) come IPA. Con una console vera non è ancora stato provato: [cosa può cambiare](docs/PLAN.md#iphone-without-a-paid-account) (in inglese) |
 | **Mac, Linux, Windows** | Da terminale | Stesso core, senza interfaccia |
 
@@ -89,17 +100,23 @@ Server: Bedrock Dedicated Server e Geyser con NetherNet attivo. Ha funzionato an
 - [x] Server senza HTTPS: si entra con Minecraft 26.71, sull'unico server provato finora
 - [x] App Android
 - [x] App iOS, sul simulatore
+- [x] Scelta della console, condivisione, scorciatoie, aggiornamenti da dentro l'app
 - [ ] iPhone con una console vera
 - [ ] PlayStation e Switch
 - [ ] Prima release pubblica
 
-Architettura, istruzioni per compilare e note di protocollo sono nel [README inglese](README.md#architecture).
+Architettura, istruzioni per compilare e note di protocollo sono nel [README inglese](README.md#architecture). Se vuoi
+dare una mano, parti da [CONTRIBUTING.md](CONTRIBUTING.md) (in inglese): la cosa più utile è una prova con una console
+che non abbiamo.
 
 ## Privacy
 
 Nessun account, nessuna statistica, nessuna pubblicità. L'elenco dei server resta sul telefono. L'app parla con la tua
 rete locale, con i server che aggiungi tu e, quando la apri, con GitHub per sapere se è uscita una versione nuova.
 Quest'ultima cosa si può spegnere dalle impostazioni.
+
+Un link condiviso porta l'indirizzo del server dopo un `#`, una parte che i browser non inviano: la pagina che lo apre
+non dice né a GitHub né a noi di quale server si tratta.
 
 ## Licenza
 
