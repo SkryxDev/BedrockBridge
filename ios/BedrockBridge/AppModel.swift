@@ -1,3 +1,4 @@
+import Network
 import PhotosUI
 import SwiftUI
 
@@ -43,6 +44,10 @@ final class AppModel {
         if settings.console == nil { pages = [.console] }
         let used = Set(list.servers.compactMap(\.photo))
         Task { await Photos.keepOnly(used) }
+        Task { [weak self] in
+            // The Wi-Fi drops or a VPN turns on while the app is open.
+            for await _ in NWPathMonitor() { self?.notice = Self.checkNetwork() }
+        }
     }
 
     // MARK: Pages

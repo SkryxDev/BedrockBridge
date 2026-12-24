@@ -9,6 +9,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.Network
 import android.net.wifi.WifiManager
 import android.os.IBinder
 import android.os.PowerManager
@@ -20,6 +21,7 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -43,6 +45,7 @@ class BridgeService : Service() {
     private var multicastLock: WifiManager.MulticastLock? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private val watching = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var followingNetwork: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -72,13 +75,35 @@ class BridgeService : Service() {
     }
 
     private fun start(address: String) {
-        release()
         val network = LocalNetwork(this)
         BridgeState.started(
             address,
             listOf("BedrockBridge ${BuildConfig.VERSION_NAME}, core ${coreVersion()}") + network.describe(),
         )
-        network.use(network.home())
+        val home = network.home()
+        open(address, home)
+        followingNetwork?.cancel()
+        followingNetwork = watching.launch { follow(network, address, home) }
+    }
+
+    /** Whatever was open belongs to the network it was opened on: on another one it hears nothing. */
+    private suspend fun follow(network: LocalNetwork, address: String, opened: Network?) {
+        var home = opened
+        network.follow().collect { now ->
+            if (now.home == null) BridgeState.log("Wi-Fi lost, waiting for it to come back")
+            if (now.home == null || now.home == home) return@collect
+            home = now.home
+            inTurn {
+                BridgeState.reopened()
+                network.describe().drop(1).forEach(BridgeState::log)
+                open(address, now.home)
+            }
+        }
+    }
+
+    private fun open(address: String, home: Network?) {
+        release()
+        LocalNetwork(this).use(home)
         acquireLocks()
         try {
             bridge = Bridge.start(listOf(address), sweep = false, Listener)
@@ -103,8 +128,11 @@ class BridgeService : Service() {
         if (stage == Stage.Transferred && settings.stopsByItself) {
             delay(STOP_AFTER_MS)
             BridgeState.log("Stopped by itself")
-            stopSelf()
+        } else {
+            delay(MAX_AWAKE_MS)
+            BridgeState.log("Nothing happened for an hour: stopped by itself")
         }
+        stopSelf()
     }
 
     private fun acquireLocks() {
@@ -113,7 +141,7 @@ class BridgeService : Service() {
             .apply { setReferenceCounted(false); acquire() }
         wakeLock = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bedrockbridge:host")
-            .apply { setReferenceCounted(false); acquire(MAX_AWAKE_MS) }
+            .apply { setReferenceCounted(false); acquire(WAKE_LOCK_MS) }
     }
 
     private fun release() {
@@ -180,8 +208,11 @@ class BridgeService : Service() {
         private const val CHANNEL_ID = "host"
         private const val NOTIFICATION_ID = 1
 
-        /** After an hour someone has forgotten about it: the battery matters more. */
+        /** After an hour without news someone has forgotten about it: the battery matters more. */
         private const val MAX_AWAKE_MS = 60 * 60 * 1000L
+
+        /** Only a safety net: the service lets go of it when it stops. */
+        private const val WAKE_LOCK_MS = 12 * 60 * 60 * 1000L
         private const val STOP_AFTER_MS = 60 * 1000L
 
         fun start(context: Context, address: String) {

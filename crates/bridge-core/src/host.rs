@@ -29,6 +29,8 @@ const JOIN_WITHIN: Duration = Duration::from_secs(45);
 /// Time given to the console to receive the transfer before closing.
 const LINGER: Duration = Duration::from_secs(3);
 const ANNOUNCE_EVERY: Duration = Duration::from_secs(2);
+/// A server that does not answer is asked again sooner: it may be starting, or the Wi-Fi coming back.
+const RETRY_EVERY: Duration = Duration::from_secs(5);
 const MAX_JOINS: usize = 8;
 const MAX_CONSOLES: usize = 256;
 /// Failures in a row before dropping a server from the list: a single one may be chance.
@@ -370,9 +372,11 @@ impl Shared {
                 continue;
             }
             tracing::debug!(devices = targets.len(), "announcing to the whole network");
-            // If not even one send goes through, router included, the system is preventing it.
-            if (reached == 0) != blocked {
-                blocked = reached == 0;
+            // If not even one send goes through, router included, the system is preventing it: unless
+            // the Wi-Fi has just dropped.
+            let prevented = reached == 0 && !neighbours().is_empty();
+            if prevented != blocked {
+                blocked = prevented;
                 if blocked {
                     self.emit(HostEvent::LocalNetworkBlocked);
                 }
@@ -410,9 +414,14 @@ impl Shared {
                         reason,
                     },
                 });
-                previous = Some(result);
+                previous = Some(result.clone());
             }
-            tokio::time::sleep(every).await;
+            let pause = if result.is_ok() {
+                every
+            } else {
+                every.min(RETRY_EVERY)
+            };
+            tokio::time::sleep(pause).await;
         }
     }
 

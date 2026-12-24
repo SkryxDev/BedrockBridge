@@ -55,6 +55,12 @@ object BridgeState {
         _ui.value = BridgeUiState(running = true, address = address)
     }
 
+    /** On another network everything starts over. */
+    fun reopened() {
+        log("The network changed, starting again")
+        _ui.update { BridgeUiState(running = true, address = it.address) }
+    }
+
     fun stopped() {
         // If starting failed the service stops by itself: the error must stay visible.
         if (!_ui.value.running) return

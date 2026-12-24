@@ -18,9 +18,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import dev.skryx.bedrockbridge.ui.App
 import dev.skryx.bedrockbridge.ui.BridgeTheme
 import dev.skryx.bedrockbridge.ui.PhoneActions
+import kotlinx.coroutines.launch
 import uniffi.bridge_ffi.readLink
 import uniffi.bridge_ffi.setLanguage
 
@@ -70,6 +74,13 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && BridgeState.ui.value.running) model.panelOpen = true
         val old = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (!old) arriving = intent
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                LocalNetwork(this@MainActivity).follow().collect {
+                    if (model.notice != NetworkNotice.PermissionDenied) model.notice = it.notice
+                }
+            }
+        }
         setContent { BridgeTheme { App(model, actions) } }
     }
 
@@ -82,8 +93,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         arriving?.let(::arrived)
         arriving = null
-        val granted = model.notice != NetworkNotice.PermissionDenied || canUseLocalNetwork()
-        if (granted) model.notice = checkNetwork()
+        if (model.notice == NetworkNotice.PermissionDenied && canUseLocalNetwork()) model.notice = checkNetwork()
         model.lookForUpdate()
     }
 
@@ -138,14 +148,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun checkNetwork(): NetworkNotice? {
-        val network = LocalNetwork(this)
-        return when {
-            network.home() == null -> NetworkNotice.NoWifi
-            network.hasVpn() -> NetworkNotice.Vpn
-            else -> null
-        }
-    }
+    private fun checkNetwork() = LocalNetwork(this).now().notice
 
     private fun wantedPermissions() = buildList {
         if (Build.VERSION.SDK_INT >= LOCAL_NETWORK_API) add(Manifest.permission.ACCESS_LOCAL_NETWORK)
