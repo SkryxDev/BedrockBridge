@@ -21,6 +21,7 @@ import androidx.core.net.toUri
 import dev.skryx.bedrockbridge.ui.App
 import dev.skryx.bedrockbridge.ui.BridgeTheme
 import dev.skryx.bedrockbridge.ui.PhoneActions
+import uniffi.bridge_ffi.readLink
 import uniffi.bridge_ffi.setLanguage
 
 class MainActivity : ComponentActivity() {
@@ -37,7 +38,7 @@ class MainActivity : ComponentActivity() {
         }
 
     private val askToAdd =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { model.edit(null) }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { model.edit(null, model.linked) }
 
     private val askToInstall =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -47,8 +48,8 @@ class MainActivity : ComponentActivity() {
     private val actions = PhoneActions(
         onPlay = ::play,
         onStop = ::stop,
-        onAdd = ::add,
-        onShareLog = ::shareLog,
+        onAdd = { add() },
+        onShare = ::share,
         onUpdate = ::update,
         onOpenPage = { open(Intent(Intent.ACTION_VIEW, it.toUri())) },
         onOpenSettings = {
@@ -57,6 +58,9 @@ class MainActivity : ComponentActivity() {
         onPhotoFailed = { Toast.makeText(this, R.string.background_failed, Toast.LENGTH_LONG).show() },
     )
 
+    /** What the app was opened with, until it is in front. */
+    private var arriving: Intent? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setLanguage(getString(R.string.core_language))
@@ -64,14 +68,29 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         // Opening the app from the notification goes back to where the bridge is active.
         if (savedInstanceState == null && BridgeState.ui.value.running) model.panelOpen = true
+        val old = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!old) arriving = intent
         setContent { BridgeTheme { App(model, actions) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        arriving = intent
     }
 
     override fun onResume() {
         super.onResume()
+        arriving?.let(::arrived)
+        arriving = null
         val granted = model.notice != NetworkNotice.PermissionDenied || canUseLocalNetwork()
         if (granted) model.notice = checkNetwork()
         model.lookForUpdate()
+    }
+
+    /** From an icon on the Home screen or from a link. A link only fills in the page: the user decides. */
+    private fun arrived(intent: Intent) {
+        intent.getStringExtra(Shortcuts.EXTRA_PLAY)?.let(model.list::find)?.let(::play)
+        if (intent.action == Intent.ACTION_VIEW) intent.dataString?.let(::readLink)?.let(::add)
     }
 
     private fun play(server: SavedServer) {
@@ -99,8 +118,11 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Without the permission a home server would look offline already while adding it. */
-    private fun add() {
-        if (canUseLocalNetwork()) model.edit(null) else askToAdd.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+    private fun add(address: String = "") {
+        model.linked = address
+        model.held = null
+        model.panelOpen = false
+        if (canUseLocalNetwork()) model.edit(null, address) else askToAdd.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
     }
 
     private fun update(page: String) {
@@ -137,7 +159,7 @@ class MainActivity : ComponentActivity() {
     private fun isGranted(permission: String) =
         ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
-    private fun shareLog(text: String) {
+    private fun share(text: String) {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
         startActivity(Intent.createChooser(send, null))
     }

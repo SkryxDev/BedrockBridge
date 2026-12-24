@@ -14,11 +14,12 @@ import uniffi.bridge_ffi.BridgeException
 import uniffi.bridge_ffi.Scenery
 import uniffi.bridge_ffi.chooseScenery
 import uniffi.bridge_ffi.joinAddress
+import uniffi.bridge_ffi.readLink
 import uniffi.bridge_ffi.splitAddress
 
 /** A server while it is being added or edited. */
-class Draft(val original: SavedServer?, private val others: List<SavedServer>) {
-    private val parts = original?.let { splitAddress(it.address) }
+class Draft(val original: SavedServer?, private val others: List<SavedServer>, linked: String = "") {
+    private val parts = (original?.address ?: linked.ifEmpty { null })?.let(::splitAddress)
     val host = TextFieldState(parts?.host.orEmpty())
     val port = TextFieldState(parts?.port.orEmpty())
     val nickname = TextFieldState(original?.nickname.orEmpty())
@@ -78,10 +79,10 @@ class Draft(val original: SavedServer?, private val others: List<SavedServer>) {
         }
     }
 
-    /** “home.net:19140” typed entirely in the first field must be split into the two. */
+    /** “home.net:19140” or a whole shared message, pasted in the first field, must be split into the two. */
     fun splitHost() {
         val text = host.text.toString().trim()
-        val whole = text.substringAfter(':', "").toUShortOrNull()?.let { address(text, "") } ?: return
+        val whole = readLink(text) ?: text.substringAfter(':', "").toUShortOrNull()?.let { address(text, "") } ?: return
         val split = splitAddress(whole)
         host.setTextAndPlaceCursorAtEnd(split.host)
         port.setTextAndPlaceCursorAtEnd(split.port)

@@ -9,6 +9,7 @@ pub mod handshake;
 mod host;
 mod neighbours;
 mod server;
+mod share;
 mod templates;
 mod update;
 
@@ -16,4 +17,5 @@ pub use host::{Host, HostConfig, HostError, HostEvent, JoinError};
 pub use server::{
     AddressError, DEFAULT_PORT, ServerAddress, ServerStatus, StatusError, fetch_status,
 };
+pub use share::{read_link, share_link};
 pub use update::{DownloadError, Package, Update, download, find_update};

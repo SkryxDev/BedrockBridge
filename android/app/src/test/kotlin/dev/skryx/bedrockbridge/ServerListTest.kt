@@ -45,6 +45,18 @@ class ServerListTest {
     }
 
     @Test
+    fun `a server takes the place of another`() {
+        val phone = FakePreferences()
+        val list = ServerList(phone) { _, _, _ -> Scenery.SNOW }
+        for (name in listOf("d", "c", "b", "a")) list.add(SavedServer(name, "", Scenery.REEF))
+        list.move("a", "c")
+        assertEquals(listOf("b", "c", "a", "d"), list.servers.map(SavedServer::address))
+        list.move("d", "b")
+        list.move("d", "missing")
+        assertEquals(listOf("d", "b", "c", "a"), reopen(phone.saved.getValue("servers").toString()).map(SavedServer::address))
+    }
+
+    @Test
     fun `what is saved comes back the same`() {
         val phone = FakePreferences()
         val list = ServerList(phone) { _, _, _ -> error("every landscape is saved") }

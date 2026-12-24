@@ -98,5 +98,6 @@ fun CorePicture(pixel: Dp = PixelSize, filter: ColorFilter? = null, render: (col
     )
 }
 
-private fun picture(pixels: ByteArray, columns: Int, rows: Int): ImageBitmap =
+/** A drawing as it comes from the core. */
+fun picture(pixels: ByteArray, columns: Int, rows: Int): ImageBitmap =
     createBitmap(columns, rows).apply { copyPixelsFromBuffer(ByteBuffer.wrap(pixels)) }.asImageBitmap()

@@ -40,7 +40,8 @@ class PhoneActions(
     val onStop: () -> Unit,
     /** Talking to a home server may need a permission first. */
     val onAdd: () -> Unit,
-    val onShareLog: (String) -> Unit,
+    /** Hands a text to another app. */
+    val onShare: (String) -> Unit,
     /** Installs the new version, or opens its page if there is nothing to install. */
     val onUpdate: (page: String) -> Unit,
     /** Opens a page on GitHub. */
@@ -59,7 +60,7 @@ fun App(model: AppModel, phone: PhoneActions) = CompositionLocalProvider(
     val log by BridgeState.log.collectAsStateWithLifecycle()
     val scroll = rememberLazyGridState()
     val pickPhoto = rememberPhotoPicker(model, phone.onPhotoFailed)
-    var menu by remember { mutableStateOf<SavedServer?>(null) }
+    val scope = rememberCoroutineScope()
     val alreadyThere = stringResource(R.string.add_already_there)
     val depth = model.pages.size
     val openCode = { phone.onOpenPage(CODE_URL) }
@@ -83,7 +84,7 @@ fun App(model: AppModel, phone: PhoneActions) = CompositionLocalProvider(
                 Watch(model)
                 ServerListPage(
                     model.list.servers, model.checks, state.address.takeIf { state.running }, scroll,
-                    ListActions(phone.onPlay, { menu = it }, phone.onAdd, { model.open(Page.Settings) }),
+                    ListActions(phone.onPlay, { model.held = it }, model.list::move, phone.onAdd, { model.open(Page.Settings) }),
                 )
             }
             Page.Edit -> model.draft?.let { draft ->
@@ -97,7 +98,7 @@ fun App(model: AppModel, phone: PhoneActions) = CompositionLocalProvider(
                 model.settings, model.update, { model.updateOpen = true }, model::open, openCode, model::back,
             )
             Page.Guide -> GuidePage(model::back)
-            Page.Log -> LogPage(log, phone.onShareLog, model::back)
+            Page.Log -> LogPage(log, phone.onShare, model::back)
             Page.Credits -> CreditsPage(model::open, openCode, model::back)
             Page.License -> LicensePage(model::back)
             Page.Libraries -> LibrariesPage(model::back)
@@ -105,11 +106,13 @@ fun App(model: AppModel, phone: PhoneActions) = CompositionLocalProvider(
     }
 
     ServerMenu(
-        menu,
-        onDismiss = { menu = null },
-        onEdit = model::edit,
+        model.held,
+        onDismiss = { model.held = null },
+        onEdit = { model.edit(it) },
         onChange = { model.list.replace(it.address, it) },
         onRemove = model::remove,
+        onShare = phone.onShare,
+        onPin = if (model.shortcuts.canPin) ({ scope.launch { model.shortcuts.pin(it) } }) else null,
         pickPhoto = pickPhoto,
     )
     PlayPanel(
@@ -125,7 +128,7 @@ fun App(model: AppModel, phone: PhoneActions) = CompositionLocalProvider(
     UpdatePanel(
         model.update,
         // It must not cover what the user is doing: it waits for the list or the settings.
-        visible = model.updateOpen && !model.panelOpen && menu == null && model.pages.last() in AnnouncesUpdates,
+        visible = model.updateOpen && !model.panelOpen && model.held == null && model.pages.last() in AnnouncesUpdates,
         updater = model.updater,
         onLater = model::postponeUpdate,
         onUpdate = phone.onUpdate,
@@ -138,7 +141,7 @@ private val AnnouncesUpdates = setOf(Page.List, Page.Settings)
 
 @Composable
 private fun Watch(model: AppModel) {
-    val addresses = model.list.servers.map(SavedServer::address)
+    val addresses = model.list.servers.mapTo(mutableSetOf(), SavedServer::address)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(addresses, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.watch(addresses) }

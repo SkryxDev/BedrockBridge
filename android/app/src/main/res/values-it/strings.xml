@@ -14,12 +14,14 @@
 
     <!-- List -->
     <string name="list_title">I tuoi server</string>
-    <string name="list_hint">Tieni premuto un server per modificarlo.</string>
+    <string name="list_hint">Tieni premuto un server per modificarlo. Trascinalo per spostarlo.</string>
     <string name="empty_title">Aggiungi il primo server</string>
     <string name="empty_body">Basta l\'indirizzo. Poi premi play e il server compare tra le partite LAN della %1$s.</string>
     <string name="card_play">Portaci la %1$s</string>
     <string name="card_reopen">Mostra a che punto è</string>
     <string name="card_menu">Modifica</string>
+    <string name="card_up">Sposta su</string>
+    <string name="card_down">Sposta giù</string>
     <string name="status_active">Ponte attivo</string>
     <string name="status_players">%1$d/%2$d in gioco</string>
     <string name="status_offline">Non risponde</string>
@@ -49,7 +51,17 @@
     <string name="menu_edit_detail">Nome, indirizzo e porta</string>
     <string name="menu_background">Cambia sfondo</string>
     <string name="menu_background_detail">Un paesaggio o una tua foto</string>
+    <string name="menu_share">Condividi</string>
+    <string name="menu_share_detail">Con un link o un codice QR</string>
+    <string name="menu_pin">Metti sulla schermata Home</string>
+    <string name="menu_pin_detail">Un\'icona che lo avvia subito</string>
     <string name="menu_remove">Togli dalla lista</string>
+    <string name="share_title">Condividi %1$s</string>
+    <string name="share_detail">Il tuo amico inquadra il codice con la fotocamera, oppure apre il link che gli mandi.</string>
+    <string name="share_code">Codice QR di %1$s</string>
+    <string name="share_send">Manda il link</string>
+    <string name="share_message">%1$s\n%2$s\n\nAggiungilo a BedrockBridge: %3$s</string>
+    <string name="shortcut_gone">Questo server non è più nella tua lista</string>
     <string name="remove_title">Tolgo %1$s dalla lista?</string>
     <string name="remove_detail">Il server non cambia, puoi aggiungerlo di nuovo quando vuoi.</string>
     <string name="remove_keep">Tienilo</string>

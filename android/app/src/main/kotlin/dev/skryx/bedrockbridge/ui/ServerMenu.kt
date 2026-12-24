@@ -47,7 +47,7 @@ import uniffi.bridge_ffi.sceneryLabel
 /** Opens the gallery and returns the photo already copied into the app. */
 typealias PhotoPicker = (onPicked: (String) -> Unit) -> Unit
 
-private enum class MenuPart { Choices, Background, Remove }
+private enum class MenuPart { Choices, Background, Share, Remove }
 
 /** The panel that opens when a server is held down. */
 @Composable
@@ -57,6 +57,9 @@ fun ServerMenu(
     onEdit: (SavedServer) -> Unit,
     onChange: (SavedServer) -> Unit,
     onRemove: (SavedServer) -> Unit,
+    onShare: (String) -> Unit,
+    /** Null if the phone's Home screen does not take icons from apps. */
+    onPin: ((SavedServer) -> Unit)?,
     pickPhoto: PhotoPicker,
 ) {
     // While the panel goes down the chosen server is already gone.
@@ -79,6 +82,8 @@ fun ServerMenu(
                     shown,
                     onEdit = { close(); onEdit(shown) },
                     onBackground = { part = MenuPart.Background },
+                    onShare = { part = MenuPart.Share },
+                    onPin = onPin?.let { { close(); it(shown) } },
                     onRemove = { part = MenuPart.Remove },
                 )
                 MenuPart.Background -> BackgroundPicker(
@@ -86,6 +91,7 @@ fun ServerMenu(
                     onScenery = { onChange(shown.copy(scenery = it, photo = null)); close() },
                     onPhoto = { pickPhoto { photo -> onChange(shown.copy(photo = photo)); close() } },
                 )
+                MenuPart.Share -> SharePage(shown, onShare)
                 MenuPart.Remove -> Remove(
                     shown.title,
                     onKeep = { part = MenuPart.Choices },
@@ -123,7 +129,14 @@ fun PanelPage(title: String, detail: String?, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Choices(server: SavedServer, onEdit: () -> Unit, onBackground: () -> Unit, onRemove: () -> Unit) {
+private fun Choices(
+    server: SavedServer,
+    onEdit: () -> Unit,
+    onBackground: () -> Unit,
+    onShare: () -> Unit,
+    onPin: (() -> Unit)?,
+    onRemove: () -> Unit,
+) {
     PanelPage(server.title, server.shownAddress.takeIf { it != server.title }) {
         Group {
             GroupRow(
@@ -136,6 +149,18 @@ private fun Choices(server: SavedServer, onEdit: () -> Unit, onBackground: () ->
                 Modifier.clickable(role = Role.Button, onClick = onBackground),
                 lead = { Icon(Icons.Picture, null, Modifier.size(22.dp), Night.lantern) },
             )
+            GroupRow(
+                stringResource(R.string.menu_share), stringResource(R.string.menu_share_detail),
+                Modifier.clickable(role = Role.Button, onClick = onShare),
+                lead = { Icon(Icons.Share, null, Modifier.size(22.dp), Night.lantern) },
+            )
+            if (onPin != null) {
+                GroupRow(
+                    stringResource(R.string.menu_pin), stringResource(R.string.menu_pin_detail),
+                    Modifier.clickable(role = Role.Button, onClick = onPin),
+                    lead = { Icon(Icons.Home, null, Modifier.size(22.dp), Night.lantern) },
+                )
+            }
             GroupRow(
                 stringResource(R.string.menu_remove), null,
                 Modifier.clickable(role = Role.Button, onClick = onRemove), tint = Night.alarm,

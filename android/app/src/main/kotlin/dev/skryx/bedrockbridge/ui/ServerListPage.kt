@@ -1,8 +1,9 @@
 package dev.skryx.bedrockbridge.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,12 +27,13 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,14 +41,19 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import dev.skryx.bedrockbridge.R
 import dev.skryx.bedrockbridge.SavedServer
 import dev.skryx.bedrockbridge.ServerCheck
@@ -56,6 +63,8 @@ import dev.skryx.bedrockbridge.Stage
 class ListActions(
     val onPlay: (SavedServer) -> Unit,
     val onMenu: (SavedServer) -> Unit,
+    /** Puts a server in the place of another one: both are addresses. */
+    val onMove: (from: String, to: String) -> Unit,
     val onAdd: () -> Unit,
     val onSettings: () -> Unit,
 )
@@ -72,6 +81,7 @@ fun ServerListPage(
     val safe = WindowInsets.safeDrawing.asPaddingValues()
     val direction = LocalLayoutDirection.current
     val wholeLine: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+    val reorder = rememberReorder(scroll, with(LocalDensity.current) { 72.dp.toPx() }, actions.onMove)
     Box(Modifier.fillMaxSize().background(Night.bedrock)) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 300.dp),
@@ -89,9 +99,21 @@ fun ServerListPage(
             if (servers.isEmpty()) {
                 item(span = wholeLine) { Empty(actions.onAdd) }
             } else {
-                items(servers, key = SavedServer::address) { server ->
+                itemsIndexed(servers, key = { _, server -> server.address }) { index, server ->
+                    val lifted = reorder.lifted == server.address
+                    val growth by animateFloatAsState(if (lifted) 1.03f else 1f, label = "lifted")
+                    val place = if (lifted) Modifier.zIndex(1f) else Modifier.animateItem()
                     ServerCard(
-                        server, checks[server.address], active == server.address, actions, Modifier.animateItem(),
+                        server, checks[server.address], active == server.address, actions,
+                        above = servers.getOrNull(index - 1), below = servers.getOrNull(index + 1),
+                        place.graphicsLayer {
+                            val shift = reorder.shift(server.address)
+                            translationX = shift.x
+                            translationY = shift.y
+                            scaleX = growth
+                            scaleY = growth
+                        },
+                        Modifier.liftable(server.address, reorder, actions.onMove) { actions.onMenu(server) },
                     )
                 }
                 item(span = wholeLine) {
@@ -153,21 +175,32 @@ private fun Empty(onAdd: () -> Unit) {
 
 @Composable
 private fun ServerCard(
-    server: SavedServer, check: ServerCheck?, active: Boolean, actions: ListActions, modifier: Modifier,
+    server: SavedServer, check: ServerCheck?, active: Boolean, actions: ListActions,
+    above: SavedServer?, below: SavedServer?, modifier: Modifier, hold: Modifier,
 ) {
     val shape = RoundedCornerShape(22.dp)
     val offline = check is ServerCheck.Offline && !active
+    val menu = stringResource(R.string.card_menu)
+    val up = stringResource(R.string.card_up)
+    val down = stringResource(R.string.card_down)
     Box(
         // All on a single layer: clipped one by one, the layers would leave a light thread in the corners.
         modifier.graphicsLayer { clip = true; this.shape = shape; compositingStrategy = CompositingStrategy.Offscreen }
             .then(if (active) Modifier.border(2.dp, Night.lantern, shape) else Modifier)
-            .combinedClickable(
+            .clickable(
                 role = Role.Button,
                 onClickLabel = stringResource(if (active) R.string.card_reopen else R.string.card_play, LocalConsole.current.look.shortName),
-                onLongClickLabel = stringResource(R.string.card_menu),
-                onLongClick = { actions.onMenu(server) },
                 onClick = { actions.onPlay(server) },
-            ),
+            )
+            // Whoever does not see the screen moves the cards with these.
+            .semantics {
+                onLongClick(menu) { actions.onMenu(server); true }
+                customActions = listOfNotNull(
+                    above?.let { CustomAccessibilityAction(up) { actions.onMove(server.address, it.address); true } },
+                    below?.let { CustomAccessibilityAction(down) { actions.onMove(server.address, it.address); true } },
+                )
+            }
+            .then(hold),
     ) {
         Landscape(server.scenery, server.photo, Modifier.matchParentSize(), asleep = offline)
         Spacer(

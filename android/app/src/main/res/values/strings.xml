@@ -15,12 +15,14 @@
 
     <!-- List -->
     <string name="list_title">Your servers</string>
-    <string name="list_hint">Touch and hold a server to edit it.</string>
+    <string name="list_hint">Hold a server to edit it. Drag it to move it.</string>
     <string name="empty_title">Add your first server</string>
     <string name="empty_body">All you need is the address. Then press play and the server shows up among the %1$s\'s LAN games.</string>
     <string name="card_play">Send the %1$s there</string>
     <string name="card_reopen">Show how it\'s going</string>
     <string name="card_menu">Edit</string>
+    <string name="card_up">Move up</string>
+    <string name="card_down">Move down</string>
     <string name="status_active">Bridge on</string>
     <string name="status_players">%1$d/%2$d playing</string>
     <string name="status_offline">Not responding</string>
@@ -50,7 +52,17 @@
     <string name="menu_edit_detail">Name, address and port</string>
     <string name="menu_background">Change background</string>
     <string name="menu_background_detail">A landscape or your own photo</string>
+    <string name="menu_share">Share</string>
+    <string name="menu_share_detail">With a link or a QR code</string>
+    <string name="menu_pin">Put it on the Home screen</string>
+    <string name="menu_pin_detail">An icon that starts it right away</string>
     <string name="menu_remove">Remove from the list</string>
+    <string name="share_title">Share %1$s</string>
+    <string name="share_detail">Your friend points the camera at the code, or opens the link you send.</string>
+    <string name="share_code">QR code of %1$s</string>
+    <string name="share_send">Send the link</string>
+    <string name="share_message">%1$s\n%2$s\n\nAdd it to BedrockBridge: %3$s</string>
+    <string name="shortcut_gone">This server is no longer in your list</string>
     <string name="remove_title">Remove %1$s from the list?</string>
     <string name="remove_detail">The server itself doesn\'t change, and you can add it again anytime.</string>
     <string name="remove_keep">Keep it</string>

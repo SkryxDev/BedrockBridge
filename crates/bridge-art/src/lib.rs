@@ -4,9 +4,11 @@ mod canvas;
 mod choice;
 mod consoles;
 mod landscapes;
+mod qr;
 
 use canvas::Canvas;
 pub use consoles::{Console, Patch};
+pub use qr::render_qr;
 
 /// A server's landscape. It is only decoration: the server does not say what its world looks like.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

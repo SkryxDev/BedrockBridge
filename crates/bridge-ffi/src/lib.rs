@@ -4,6 +4,7 @@ mod consoles;
 mod legal;
 mod log;
 mod scenery;
+mod share;
 mod update;
 mod words;
 

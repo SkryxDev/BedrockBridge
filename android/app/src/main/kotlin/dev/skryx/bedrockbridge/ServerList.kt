@@ -44,6 +44,13 @@ class ServerList(private val preferences: SharedPreferences, private val choose:
 
     fun remove(address: String) = save(servers.filterNot { it.address == address })
 
+    /** Puts a server in the place of another one, which makes room. */
+    fun move(address: String, place: String) {
+        val from = servers.indexOfFirst { it.address == address }
+        val to = servers.indexOfFirst { it.address == place }
+        if (from >= 0 && to >= 0) save(servers.toMutableList().apply { add(to, removeAt(from)) })
+    }
+
     /** Keeps up to date the name the server gives itself. */
     fun heard(address: String, name: String) {
         if (name.isNotEmpty()) save(servers.map { if (it.address == address) it.copy(name = name) else it })

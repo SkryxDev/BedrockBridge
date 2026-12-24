@@ -121,6 +121,7 @@ primefield	0.14.0	Apache-2.0 OR MIT
 primeorder	0.14.0	Apache-2.0 OR MIT
 proc-macro2	1.0.107	MIT OR Apache-2.0
 ptr_meta	0.3.2	MIT
+qrcodegen	1.8.0	MIT
 quote	1.0.47	MIT OR Apache-2.0
 rancor	0.1.3	MIT
 rand	0.10.5	MIT OR Apache-2.0

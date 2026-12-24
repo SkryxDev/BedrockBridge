@@ -8,11 +8,13 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uniffi.bridge_ffi.Update
@@ -38,6 +40,12 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     var draft by mutableStateOf<Draft?>(null)
         private set
 
+    /** The address in the link the app was opened with, while the page to add it is waiting. */
+    var linked = ""
+
+    /** The server held down, whose menu is open. */
+    var held by mutableStateOf<SavedServer?>(null)
+
     /** The play panel can be closed even while the bridge stays up. */
     var panelOpen by mutableStateOf(false)
     var notice by mutableStateOf<NetworkNotice?>(null)
@@ -49,11 +57,13 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     var update by mutableStateOf<Update?>(null)
         private set
     var updateOpen by mutableStateOf(false)
+    val shortcuts = Shortcuts(application, photos)
     val updater = AppUpdater(application, viewModelScope)
     private var nextLook = 0L
 
     init {
         viewModelScope.launch { updater.tidy() }
+        viewModelScope.launch { snapshotFlow { list.servers }.collectLatest(shortcuts::follow) }
         viewModelScope.launch { photos.keepOnly(list.servers.mapNotNullTo(mutableSetOf(), SavedServer::photo)) }
     }
 
@@ -65,9 +75,12 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         if (pages.size > 1) pages.removeAt(pages.lastIndex)
     }
 
-    /** Opens the page to add a server, or to edit one. */
-    fun edit(server: SavedServer?) {
-        draft = Draft(server, list.servers.filterNot { it.address == server?.address })
+    /** Opens the page to edit a server or, without one, to add it. The address may come from a link. */
+    fun edit(server: SavedServer?, address: String = "") {
+        val draft = Draft(server, list.servers.filterNot { it.address == server?.address }, address)
+        // If it is already in the list, say so right away.
+        if (address.isNotEmpty()) draft.finish(getApplication<Application>().getString(R.string.add_already_there))
+        this.draft = draft
         open(Page.Edit)
     }
 
@@ -90,7 +103,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     suspend fun importPhoto(source: Uri): String? = photos.import(source)
 
     /** While the list is on screen, keeps the servers' status up to date. */
-    suspend fun watch(addresses: List<String>) {
+    suspend fun watch(addresses: Set<String>) {
         while (true) {
             coroutineScope {
                 for (address in addresses) launch {
