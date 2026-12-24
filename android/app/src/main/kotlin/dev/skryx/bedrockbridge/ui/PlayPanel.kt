@@ -57,6 +57,7 @@ fun PlayPanel(
 ) {
     val denied = notice == NetworkNotice.PermissionDenied && !state.running
     val busy = state.stage != Stage.Idle
+    val console = LocalConsole.current.look.shortName
     // While the panel goes down it must keep showing the last thing it said.
     var last by remember { mutableStateOf(state) }
     if (busy) last = state
@@ -70,7 +71,7 @@ fun PlayPanel(
             Words(shown, title, denied, onStop, onOpenSettings)
             if (notice != null && !denied) {
                 Text(
-                    stringResource(if (notice == NetworkNotice.NoWifi) R.string.network_none else R.string.network_vpn),
+                    stringResource(if (notice == NetworkNotice.NoWifi) R.string.network_none else R.string.network_vpn, console),
                     Modifier.padding(bottom = 14.dp).fillMaxWidth()
                         .background(Night.onLantern, RoundedCornerShape(16.dp)).padding(14.dp),
                     style = MaterialTheme.typography.bodySmall,
@@ -90,19 +91,20 @@ private fun Words(
     state: BridgeUiState, title: String, denied: Boolean, onStop: () -> Unit, onOpenSettings: () -> Unit,
 ) {
     val detail = state.error?.let(::sentence).orEmpty()
+    val console = LocalConsole.current.look.shortName
     // Among the LAN games the server appears under the name it gave itself, not the one chosen in the app.
     val inGame = state.server?.name ?: title
     val (head, body) = when (state.stage) {
-        Stage.Idle -> stringResource(R.string.permission_title) to stringResource(R.string.permission_denied)
+        Stage.Idle -> stringResource(R.string.permission_title) to stringResource(R.string.permission_denied, console)
         Stage.StartFailed -> stringResource(R.string.start_failed_title) to detail
         Stage.Contacting -> stringResource(R.string.contacting_title) to stringResource(R.string.contacting_body)
         Stage.ServerDown -> stringResource(R.string.down_title) to stringResource(R.string.down_body, detail)
-        Stage.WaitingConsole -> stringResource(R.string.waiting_title) to stringResource(R.string.waiting_body, inGame)
-        Stage.ConsoleFound -> stringResource(R.string.found_title) to stringResource(R.string.found_body, inGame)
-        Stage.Joining -> stringResource(R.string.joining_title) to stringResource(R.string.joining_body)
-        Stage.JoinFailed -> stringResource(R.string.failed_title) to stringResource(R.string.failed_body, detail)
+        Stage.WaitingConsole -> stringResource(R.string.waiting_title, console) to stringResource(R.string.waiting_body, inGame)
+        Stage.ConsoleFound -> stringResource(R.string.found_title, console) to stringResource(R.string.found_body, inGame)
+        Stage.Joining -> stringResource(R.string.joining_title, console) to stringResource(R.string.joining_body)
+        Stage.JoinFailed -> stringResource(R.string.failed_title, console) to stringResource(R.string.failed_body, detail, console)
         Stage.Transferred ->
-            stringResource(R.string.transferred_title, title) to stringResource(R.string.transferred_body)
+            stringResource(R.string.transferred_title, title, console) to stringResource(R.string.transferred_body)
     }
     val done = state.stage == Stage.Transferred || state.stage == Stage.StartFailed
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -137,7 +139,7 @@ private fun Words(
         }
         if (waiting && state.server?.secure == false) {
             Text(
-                stringResource(R.string.server_insecure),
+                stringResource(R.string.server_insecure, console),
                 Modifier.padding(top = 6.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = Night.lantern,
@@ -169,7 +171,8 @@ private fun RowScope.Steps(stage: Stage) {
         else -> Step.Later to R.string.step_game_later
     }
     StepBox(ServerIcon, stringResource(R.string.step_server), stringResource(serverText), server)
-    StepBox(ConsoleIcon, stringResource(R.string.step_console), stringResource(consoleText), console)
+    val look = LocalConsole.current.look
+    StepBox(look.icon, look.shortName, stringResource(consoleText), console)
     StepBox(PadIcon, stringResource(R.string.step_game), stringResource(gameText), game)
 }
 

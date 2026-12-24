@@ -8,9 +8,22 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
+import uniffi.bridge_ffi.Console
 
 /** The choices on the Settings page. */
 class AppSettings(private val preferences: SharedPreferences) {
+    private var chosenConsole by mutableStateOf(
+        Console.entries.firstOrNull { it.name == preferences.getString("console", null) },
+    )
+
+    /** What the user plays on; null until they have said it. It only changes words and drawings. */
+    var console: Console?
+        get() = chosenConsole
+        set(value) {
+            chosenConsole = value
+            preferences.edit { putString("console", value?.name) }
+        }
+
     /** Stops by itself one minute after the console has moved to the server. */
     var stopsByItself by switch("stopsByItself", default = false)
     var animations by switch("animations", default = true)

@@ -32,6 +32,7 @@ import dev.skryx.bedrockbridge.Page
 import dev.skryx.bedrockbridge.R
 import dev.skryx.bedrockbridge.SavedServer
 import kotlinx.coroutines.launch
+import uniffi.bridge_ffi.Console
 
 /** What the pages ask of the phone. */
 class PhoneActions(
@@ -50,6 +51,7 @@ class PhoneActions(
 fun App(model: AppModel, phone: PhoneActions) = CompositionLocalProvider(
     LocalPhotos provides model.photos,
     LocalAnimations provides model.settings.animations,
+    LocalConsole provides (model.settings.console ?: Console.XBOX),
 ) {
     val state by BridgeState.ui.collectAsStateWithLifecycle()
     val log by BridgeState.log.collectAsStateWithLifecycle()
@@ -84,6 +86,10 @@ fun App(model: AppModel, phone: PhoneActions) = CompositionLocalProvider(
             }
             Page.Edit -> model.draft?.let { draft ->
                 EditPage(draft, model::back, { model.saveDraft(alreadyThere) }, pickPhoto)
+            }
+            Page.Console -> ConsolePage(model.settings.console, model::back) {
+                model.settings.console = it
+                model.back()
             }
             Page.Settings -> SettingsPage(
                 model.settings, model.update, { model.updateOpen = true }, model::open, openCode, model::back,

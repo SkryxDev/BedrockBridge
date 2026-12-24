@@ -1,5 +1,6 @@
 //! The surface used by the apps: start and stop the host, check a server, receive events.
 
+mod consoles;
 mod legal;
 mod log;
 mod scenery;

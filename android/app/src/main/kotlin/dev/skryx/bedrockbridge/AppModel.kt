@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 import uniffi.bridge_ffi.Update
 import uniffi.bridge_ffi.findUpdate
 
-enum class Page { List, Edit, Settings, Guide, Log, Credits, License, Libraries }
+enum class Page { List, Console, Edit, Settings, Guide, Log, Credits, License, Libraries }
 
 enum class NetworkNotice { NoWifi, Vpn, PermissionDenied }
 
@@ -30,7 +30,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     val photos = Photos(application)
 
     /** The open pages, the last one is the one on screen. */
-    val pages = mutableStateListOf(Page.List)
+    val pages = mutableStateListOf(Page.List).apply { if (settings.console == null) add(Page.Console) }
 
     /** The status of every server in the list, by address. */
     val checks = mutableStateMapOf<String, ServerCheck>()

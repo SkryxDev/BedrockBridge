@@ -1,10 +1,12 @@
-//! The pixel art landscapes that go with the servers, drawn once for all the apps.
+//! The pixel art of servers and consoles, drawn once for all the apps.
 
 mod canvas;
 mod choice;
+mod consoles;
 mod landscapes;
 
 use canvas::Canvas;
+pub use consoles::{Console, Patch};
 
 /// A server's landscape. It is only decoration: the server does not say what its world looks like.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

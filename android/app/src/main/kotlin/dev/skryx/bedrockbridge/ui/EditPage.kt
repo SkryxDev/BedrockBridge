@@ -90,7 +90,7 @@ fun EditPage(draft: Draft, onClose: () -> Unit, onSave: () -> Unit, pickPhoto: P
                 Headline(draft)
                 Fields(draft, save)
                 Text(
-                    stringResource(if (draft.original == null) R.string.add_note else R.string.edit_note),
+                    stringResource(if (draft.original == null) R.string.add_note else R.string.edit_note, LocalConsole.current.look.shortName),
                     Modifier.padding(top = 18.dp, bottom = 24.dp),
                     style = MaterialTheme.typography.bodySmall,
                     color = Night.textSoft,

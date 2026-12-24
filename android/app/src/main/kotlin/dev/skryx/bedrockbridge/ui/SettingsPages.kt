@@ -2,6 +2,7 @@ package dev.skryx.bedrockbridge.ui
 
 import android.content.ClipData
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -51,10 +53,18 @@ fun SettingsPage(
 ) {
     SubPage(stringResource(R.string.settings_title), onBack) {
         SectionLabel(stringResource(R.string.settings_general))
+        val console = LocalConsole.current.look
         Group {
+            GroupRow(
+                stringResource(R.string.console_title), console.name,
+                Modifier.clickable(role = Role.Button) { onOpen(Page.Console) }, first = true,
+            ) {
+                PixelIcon(console.icon, Night.lantern)
+                Icon(Icons.Forward, null, Modifier.size(18.dp), Night.hint)
+            }
             SwitchRow(
-                stringResource(R.string.setting_stops), stringResource(R.string.setting_stops_detail),
-                settings.stopsByItself, { settings.stopsByItself = it }, first = true,
+                stringResource(R.string.setting_stops), stringResource(R.string.setting_stops_detail, console.shortName),
+                settings.stopsByItself, { settings.stopsByItself = it },
             )
             SwitchRow(
                 stringResource(R.string.setting_animations), stringResource(R.string.setting_animations_detail),
@@ -97,40 +107,46 @@ fun SettingsPage(
 
 @Composable
 fun GuidePage(onBack: () -> Unit) {
+    val look = LocalConsole.current.look
+    val console = look.shortName
     SubPage(stringResource(R.string.guide_title), onBack) {
-        GuideStep(R.string.guide_1_title, R.string.guide_1_body, Stage.Idle)
-        GuideStep(R.string.guide_2_title, R.string.guide_2_body, Stage.WaitingConsole)
-        GuideStep(R.string.guide_3_title, R.string.guide_3_body, Stage.Transferred)
-        SectionLabel(stringResource(R.string.guide_trouble))
+        GuideStep(stringResource(R.string.guide_1_title), stringResource(R.string.guide_1_body), Stage.Idle)
+        GuideStep(stringResource(R.string.guide_2_title), stringResource(R.string.guide_2_body, console), Stage.WaitingConsole)
+        GuideStep(
+            stringResource(R.string.guide_3_title, console), stringResource(R.string.guide_3_body, console), Stage.Transferred,
+        )
+        SectionLabel(stringResource(R.string.guide_online))
+        Group { Hint(Icons.Check, stringResource(R.string.guide_subscription, look.subscription), first = true) }
+        SectionLabel(stringResource(R.string.guide_trouble, console))
         Group {
-            Hint(Icons.Check, R.string.guide_trouble_wifi, first = true)
-            Hint(Icons.Check, R.string.guide_trouble_vpn)
-            Hint(Icons.Check, R.string.guide_trouble_wait)
-            Hint(Icons.Check, R.string.guide_trouble_version)
+            Hint(Icons.Check, stringResource(R.string.guide_trouble_wifi, console), first = true)
+            Hint(Icons.Check, stringResource(R.string.guide_trouble_vpn))
+            Hint(Icons.Check, stringResource(R.string.guide_trouble_wait))
+            Hint(Icons.Check, stringResource(R.string.guide_trouble_version, console, look.minecraft))
         }
         SectionLabel(stringResource(R.string.guide_more))
-        Group { Hint(Icons.Pencil, R.string.guide_more_edit, first = true) }
+        Group { Hint(Icons.Pencil, stringResource(R.string.guide_more_edit), first = true) }
     }
 }
 
 @Composable
-private fun GuideStep(title: Int, body: Int, stage: Stage) {
+private fun GuideStep(title: String, body: String, stage: Stage) {
     Group {
         BridgeScene(stage, SceneFrame.Card)
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                stringResource(title), Modifier.semantics { heading() },
+                title, Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleMedium, color = Night.text,
             )
-            Text(stringResource(body), style = MaterialTheme.typography.bodyMedium, color = Night.textSoft)
+            Text(body, style = MaterialTheme.typography.bodyMedium, color = Night.textSoft)
         }
     }
 }
 
 @Composable
-private fun Hint(icon: ImageVector, text: Int, first: Boolean = false) {
+private fun Hint(icon: ImageVector, text: String, first: Boolean = false) {
     GroupRow(
-        stringResource(text), null, first = first,
+        text, null, first = first,
         lead = { Icon(icon, null, Modifier.size(18.dp), Night.grass) },
     )
 }

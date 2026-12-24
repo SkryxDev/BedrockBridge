@@ -70,13 +70,18 @@ private fun PhotoPicture(photo: String, scenery: Scenery, pixel: Dp, filter: Col
 }
 
 @Composable
-private fun SceneryPicture(scenery: Scenery, pixel: Dp, filter: ColorFilter?) {
+private fun SceneryPicture(scenery: Scenery, pixel: Dp, filter: ColorFilter?) =
+    CorePicture(pixel, filter) { columns, rows -> renderScenery(scenery, columns, rows) }
+
+/** A drawing made by the core, as large as the space available. */
+@Composable
+fun CorePicture(pixel: Dp = PixelSize, filter: ColorFilter? = null, render: (columns: UInt, rows: UInt) -> ByteArray) {
     Spacer(
         Modifier.fillMaxSize().drawWithCache {
             val unit = pixel.roundToPx().coerceAtLeast(1)
             val columns = ceil(size.width / unit).toInt().coerceAtLeast(1)
             val rows = ceil(size.height / unit).toInt().coerceAtLeast(1)
-            val picture = picture(scenery, columns, rows)
+            val picture = picture(render(columns.toUInt(), rows.toUInt()), columns, rows)
             onDrawBehind {
                 drawImage(
                     picture,
@@ -93,9 +98,5 @@ private fun SceneryPicture(scenery: Scenery, pixel: Dp, filter: ColorFilter?) {
     )
 }
 
-private fun picture(scenery: Scenery, columns: Int, rows: Int): ImageBitmap {
-    val pixels = renderScenery(scenery, columns.toUInt(), rows.toUInt())
-    return createBitmap(columns, rows)
-        .apply { copyPixelsFromBuffer(ByteBuffer.wrap(pixels)) }
-        .asImageBitmap()
-}
+private fun picture(pixels: ByteArray, columns: Int, rows: Int): ImageBitmap =
+    createBitmap(columns, rows).apply { copyPixelsFromBuffer(ByteBuffer.wrap(pixels)) }.asImageBitmap()

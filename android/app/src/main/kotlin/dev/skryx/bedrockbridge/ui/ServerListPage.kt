@@ -142,7 +142,7 @@ private fun Empty(onAdd: () -> Unit) {
             color = Night.text,
         )
         Text(
-            stringResource(R.string.empty_body),
+            stringResource(R.string.empty_body, LocalConsole.current.look.shortName),
             Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 20.dp),
             style = MaterialTheme.typography.bodyMedium,
             color = Night.textSoft,
@@ -163,7 +163,7 @@ private fun ServerCard(
             .then(if (active) Modifier.border(2.dp, Night.lantern, shape) else Modifier)
             .combinedClickable(
                 role = Role.Button,
-                onClickLabel = stringResource(if (active) R.string.card_reopen else R.string.card_play),
+                onClickLabel = stringResource(if (active) R.string.card_reopen else R.string.card_play, LocalConsole.current.look.shortName),
                 onLongClickLabel = stringResource(R.string.card_menu),
                 onLongClick = { actions.onMenu(server) },
                 onClick = { actions.onPlay(server) },

@@ -89,14 +89,6 @@ internal val ServerIcon = listOf(
     "#########",
 )
 
-internal val ConsoleIcon = listOf(
-    "###########",
-    "#.........#",
-    "#.####..#.#",
-    "#.........#",
-    "###########",
-)
-
 internal val PadIcon = listOf(
     "..#.....#..",
     ".#########.",

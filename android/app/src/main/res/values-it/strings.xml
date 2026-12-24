@@ -6,12 +6,18 @@
     <string name="back">Indietro</string>
     <string name="close">Chiudi</string>
 
+    <!-- The console -->
+    <string name="console_question">Su cosa giochi?</string>
+    <string name="console_question_detail">Adatta disegni e istruzioni alla tua console. Si cambia dalle impostazioni.</string>
+    <string name="console_title">La tua console</string>
+    <string name="console_all">Ne hai più di una? Il ponte funziona con tutte: cambiano solo disegni e testi.</string>
+
     <!-- List -->
     <string name="list_title">I tuoi server</string>
     <string name="list_hint">Tieni premuto un server per modificarlo.</string>
     <string name="empty_title">Aggiungi il primo server</string>
-    <string name="empty_body">Basta l\'indirizzo. Poi premi play e il server compare tra le partite LAN della Xbox.</string>
-    <string name="card_play">Portaci la Xbox</string>
+    <string name="empty_body">Basta l\'indirizzo. Poi premi play e il server compare tra le partite LAN della %1$s.</string>
+    <string name="card_play">Portaci la %1$s</string>
     <string name="card_reopen">Mostra a che punto è</string>
     <string name="card_menu">Modifica</string>
     <string name="status_active">Ponte attivo</string>
@@ -27,7 +33,7 @@
     <string name="add_already_there">questo server è già nella lista</string>
     <string name="edit_untitled">Senza nome</string>
     <string name="edit_confirm">Salva</string>
-    <string name="edit_note">Il nome che scrivi si vede solo qui. Tra le partite LAN della Xbox resta quello del server.</string>
+    <string name="edit_note">Il nome che scrivi si vede solo qui. Tra le partite LAN della %1$s resta quello del server.</string>
     <string name="name_label">Nome</string>
     <string name="name_hint">Quello del server</string>
     <string name="address_label">Indirizzo</string>
@@ -57,26 +63,26 @@
     <!-- After play -->
     <string name="stop">Ferma</string>
     <string name="permission_title">Manca un permesso</string>
-    <string name="permission_denied">Senza il permesso per i dispositivi vicini la Xbox non può trovare il telefono.</string>
+    <string name="permission_denied">Senza il permesso per i dispositivi vicini la %1$s non può trovare il telefono.</string>
     <string name="open_settings">Impostazioni</string>
     <string name="start_failed_title">Non riesco a partire</string>
     <string name="contacting_title">Contatto il server</string>
     <string name="contacting_body">Controllo che sia acceso.</string>
     <string name="down_title">Il server non è pronto</string>
     <string name="down_body">%1$s Continuo a riprovare da solo.</string>
-    <string name="waiting_title">Ora tocca alla Xbox</string>
-    <string name="waiting_body">Apri Minecraft e scegli «%1$s» tra le partite LAN.</string>
-    <string name="found_title">La Xbox mi ha trovato</string>
+    <string name="waiting_title">Ora tocca alla %1$s</string>
+    <string name="waiting_body">Apri Minecraft, premi Gioca e scegli «%1$s» tra le partite LAN.</string>
+    <string name="found_title">La %1$s mi ha trovato</string>
     <string name="found_body">Scegli «%1$s» tra le partite LAN.</string>
-    <string name="joining_title">La Xbox sta entrando</string>
+    <string name="joining_title">La %1$s sta entrando</string>
     <string name="joining_body">Ancora un attimo.</string>
-    <string name="failed_title">La Xbox non è entrata</string>
-    <string name="failed_body">%1$s Riprova dalla Xbox. Se succede ancora, manda il registro: è nelle impostazioni.</string>
-    <string name="transferred_title">Xbox mandata su %1$s</string>
+    <string name="failed_title">La %1$s non è entrata</string>
+    <string name="failed_body">%1$s Riprova dalla %2$s. Se succede ancora, manda il registro: è nelle impostazioni.</string>
+    <string name="transferred_title">%2$s mandata su %1$s</string>
     <string name="transferred_body">Buon gioco! Ora puoi chiudere l\'app.</string>
-    <string name="server_insecure">Questo server non usa HTTPS. Se la Xbox lo rifiuta, è probabile che la causa sia questa.</string>
-    <string name="network_none">Il telefono non è collegato a un Wi‑Fi. Collegalo alla stessa rete della Xbox.</string>
-    <string name="network_vpn">Hai una VPN attiva, che può nascondere il telefono alla Xbox. Se il server non compare, spegnila.</string>
+    <string name="server_insecure">Questo server non usa HTTPS. Se la %1$s lo rifiuta, è probabile che la causa sia questa.</string>
+    <string name="network_none">Il telefono non è collegato a un Wi‑Fi. Collegalo alla stessa rete della %1$s.</string>
+    <string name="network_vpn">Hai una VPN attiva, che può nascondere il telefono alla %1$s. Se il server non compare, spegnila.</string>
 
     <string name="step_server">Server</string>
     <string name="step_game">In gioco</string>
@@ -96,7 +102,7 @@
     <string name="settings_title">Impostazioni</string>
     <string name="settings_general">Generali</string>
     <string name="setting_stops">Si ferma da sola</string>
-    <string name="setting_stops_detail">Un minuto dopo che la Xbox passa</string>
+    <string name="setting_stops_detail">Un minuto dopo che la %1$s passa</string>
     <string name="setting_animations">Animazioni</string>
     <string name="setting_animations_detail">Se le spegni l\'app consuma meno</string>
     <string name="setting_vibration">Vibrazione</string>
@@ -122,14 +128,16 @@
     <string name="guide_1_title">1. Aggiungi il server</string>
     <string name="guide_1_body">Premi + e scrivi l\'indirizzo. La porta serve solo se non è la 19132.</string>
     <string name="guide_2_title">2. Premi play</string>
-    <string name="guide_2_body">Il telefono fa comparire il server tra le partite LAN della Xbox. Devono essere sulla stessa rete di casa.</string>
-    <string name="guide_3_title">3. Entra dalla Xbox</string>
-    <string name="guide_3_body">In Minecraft apri la lista delle partite LAN e scegli il server. Quando la Xbox è passata il telefono non serve più.</string>
-    <string name="guide_trouble">Se sulla Xbox non compare</string>
-    <string name="guide_trouble_wifi">Telefono e Xbox devono essere sullo stesso Wi‑Fi, non su una rete per gli ospiti.</string>
+    <string name="guide_2_body">Il telefono fa comparire il server tra le partite LAN della %1$s. Devono essere sulla stessa rete di casa.</string>
+    <string name="guide_3_title">3. Entra dalla %1$s</string>
+    <string name="guide_3_body">In Minecraft premi Gioca, cerca le partite LAN (di solito nella scheda Mondi) e scegli il server. Quando la %1$s è passata il telefono non serve più.</string>
+    <string name="guide_online">Per giocare online</string>
+    <string name="guide_subscription">Serve l\'abbonamento %1$s.</string>
+    <string name="guide_trouble">Se sulla %1$s non compare</string>
+    <string name="guide_trouble_wifi">Telefono e %1$s devono essere sullo stesso Wi‑Fi, non su una rete per gli ospiti.</string>
     <string name="guide_trouble_vpn">Spegni la VPN del telefono.</string>
     <string name="guide_trouble_wait">Lascia aperta la lista delle partite LAN per qualche secondo.</string>
-    <string name="guide_trouble_version">Aggiorna Minecraft sulla Xbox: serve la 26.60 o più recente.</string>
+    <string name="guide_trouble_version">Aggiorna Minecraft sulla %1$s: serve la %2$s o più recente.</string>
     <string name="guide_more">I tuoi server</string>
     <string name="guide_more_edit">Tieni premuto un server per modificarlo, cambiare lo sfondo o toglierlo.</string>
 

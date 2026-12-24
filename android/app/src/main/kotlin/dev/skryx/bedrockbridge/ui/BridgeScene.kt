@@ -33,6 +33,8 @@ import dev.skryx.bedrockbridge.Stage
 import kotlin.random.Random
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import uniffi.bridge_ffi.ConsoleLook
+import uniffi.bridge_ffi.Patch
 
 private const val TICK_MS = 70L
 
@@ -68,11 +70,12 @@ fun BridgeScene(stage: Stage, frame: SceneFrame, modifier: Modifier = Modifier) 
     val tick by rememberTicks()
     val density = LocalDensity.current
     val description = stringResource(R.string.scene_description)
+    val console = LocalConsole.current
 
     BoxWithConstraints(modifier.fillMaxWidth().semantics { contentDescription = description }) {
         val width = constraints.maxWidth
         val unit = with(density) { PixelSize.roundToPx() }.coerceAtMost(width / Scene.MIN_COLUMNS).coerceAtLeast(1)
-        val scene = remember(width, unit, frame) { Scene(columns = (width + unit - 1) / unit, frame) }
+        val scene = remember(width, unit, frame, console) { Scene(columns = (width + unit - 1) / unit, frame, console.look) }
         Canvas(Modifier.fillMaxWidth().height(with(density) { (scene.rows * unit).toDp() })) {
             drawImage(
                 scene.render(stage, serverSide, consoleSide, tick),
@@ -133,7 +136,7 @@ private object Ink {
 }
 
 /** All sizes are in scene pixels; [cx] is the phone's column, [deck] the bridge's floor. */
-private class Scene(val columns: Int, private val frame: SceneFrame) {
+private class Scene(val columns: Int, private val frame: SceneFrame, private val look: ConsoleLook) {
     private val cx = columns / 2
     private val deck = frame.sky
     private val bedrock = deck + 4 * BLOCK
@@ -144,7 +147,7 @@ private class Scene(val columns: Int, private val frame: SceneFrame) {
         Star(random.nextInt(columns), random.nextInt(deck - 14), random.nextInt(64), 0.3f + random.nextInt(3) * 0.2f)
     }.filterNot { (x, y) ->
         val behindMoon = y in frame.moon - 2..frame.moon + 9 && x in cx - 27..cx - 15
-        val behindThings = y >= deck - 23 && (x in cx - 8..cx + 8 || y >= deck - 17)
+        val behindThings = y >= deck - 23 && (x in cx - 8..cx + 8 || x <= cx - CONSOLE + 19 || y >= deck - 17)
         behindMoon || behindThings
     }
     private val ripples = List(8) {
@@ -239,12 +242,11 @@ private class Scene(val columns: Int, private val frame: SceneFrame) {
     }
 
     private fun PixelBuffer.console() {
-        val x = cx - CONSOLE
-        rect(x, deck - 12, 19, 12, rgb(0xE9EEF3))
-        rect(x, deck - 12, 19, 1, rgb(0xFFFFFF))
-        rect(x, deck - 2, 19, 2, rgb(0xC3CDD8))
-        rect(x + 3, deck - 9, 9, 1, rgb(0x8896A6))
+        look.patches.forEach { patch(it, rgb(it.color.toInt())) }
     }
+
+    private fun PixelBuffer.patch(patch: Patch, color: Int) =
+        rect(cx - CONSOLE + patch.x, deck + patch.y, patch.width, patch.height, color)
 
     private fun PixelBuffer.server() {
         val x = cx + CONSOLE - 19
@@ -272,7 +274,7 @@ private class Scene(val columns: Int, private val frame: SceneFrame) {
             stage == Stage.WaitingConsole && blink -> Ink.amber
             else -> Ink.crater
         }
-        rect(cx - CONSOLE + 14, deck - 9, 2, 2, console)
+        patch(look.light, console)
         for (unit in 0 until 3) {
             val y = deck - 5 * (unit + 1) + 2
             val status = when {

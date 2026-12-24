@@ -56,9 +56,14 @@ impl Canvas {
 
     /// A sky in flat bands with dithering, as in old video games.
     pub fn sky(&mut self, stops: &[u32]) {
+        self.sky_above(self.h, stops);
+    }
+
+    /// A sky that ends at the `horizon` row.
+    pub fn sky_above(&mut self, horizon: i32, stops: &[u32]) {
         let last = (stops.len() - 1) as f64;
-        for y in 0..self.h {
-            let level = f64::from(y) * BANDS / f64::from(self.h);
+        for y in 0..horizon.min(self.h) {
+            let level = f64::from(y) * BANDS / f64::from(horizon);
             for x in 0..self.w {
                 let threshold = f64::from(BAYER[(y % 4) as usize][(x % 4) as usize]) / 16.0;
                 let step = if level.fract() > threshold { 1.0 } else { 0.0 };
