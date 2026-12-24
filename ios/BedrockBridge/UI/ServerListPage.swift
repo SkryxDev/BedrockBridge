@@ -5,6 +5,10 @@ struct ServerListPage: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.console) private var console
     @Environment(\.animations) private var animations
+    @State private var reorder = Reorder()
+    @State private var scroll = ScrollPosition(edge: .top)
+    @State private var scrolled: CGFloat = 0
+    @State private var limit: CGFloat = 0
 
     var body: some View {
         let servers = model.list.servers
@@ -16,10 +20,11 @@ struct ServerListPage: View {
                 } else {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12)], spacing: 12) {
                         ForEach(servers) { server in
-                            ServerCard(
-                                server: server, check: model.checks[server.address], active: isActive(server),
-                                onPlay: { model.play(server) }, onMenu: { model.held = server }
-                            )
+                            card(server)
+                                .opacity(reorder.lifted == server.address ? 0 : 1)
+                                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.list)) } action: {
+                                    reorder.places[server.address] = $0
+                                }
                         }
                     }
                     Text(.listHint).type(.bodySmall, Night.hint)
@@ -31,14 +36,78 @@ struct ServerListPage: View {
             .padding(.top, 12)
             .padding(.bottom, 20)
             .animation(animations ? .snappy : nil, value: servers.map(\.address))
+            .overlay(alignment: .topLeading) { lifted }
+            .coordinateSpace(.named(Self.list))
+            .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).origin } action: { reorder.start = $0 }
         }
+        .scrollPosition($scroll)
+        .onScrollGeometryChange(for: [CGFloat].self) {
+            // At the top the offset is not zero: it also counts the space under the clock.
+            let insets = $0.contentInsets
+            return [
+                $0.contentOffset.y + insets.top,
+                max(0, $0.contentSize.height + insets.top + insets.bottom - $0.containerSize.height),
+            ]
+        } action: { _, now in
+            (scrolled, limit) = (now[0], now[1])
+        }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { reorder.window = $0 }
         .pageChrome()
-        .task(id: Watched(addresses: servers.map(\.address), awake: phase == .active)) {
-            if phase == .active { await model.watch(servers.map(\.address)) }
+        .onChange(of: servers.map(\.address), initial: true) { _, now in
+            reorder.places = reorder.places.filter { now.contains($0.key) }
+            reorder.onMove = model.list.move
+        }
+        .task(id: reorder.pull == 0) {
+            while reorder.pull != 0, (try? await Task.sleep(for: .milliseconds(16))) != nil {
+                scroll.scrollTo(y: min(limit, max(0, scrolled + reorder.pull)))
+            }
+        }
+        .task(id: Watched(addresses: Set(servers.map(\.address)), awake: phase == .active)) {
+            if phase == .active { await model.watch(Set(servers.map(\.address))) }
         }
     }
 
-    private struct Watched: Equatable { let addresses: [String]; let awake: Bool }
+    private nonisolated static let list = "list"
+
+    private struct Watched: Equatable { let addresses: Set<String>; let awake: Bool }
+
+    private func card(_ server: SavedServer) -> some View {
+        let servers = model.list.servers
+        let index = servers.firstIndex(of: server) ?? 0
+        return ServerCard(
+            server: server, check: model.checks[server.address], active: isActive(server),
+            onPlay: { model.play(server) }, onMenu: { model.held = server }
+        )
+        .gesture(HoldAndDrag { point in
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            reorder.lift(server.address, at: point)
+        } onDrag: { point in
+            reorder.drag(to: point)
+        } onDrop: {
+            if !reorder.drop(animations ? .snappy(duration: 0.2) : nil) { model.held = server }
+        })
+        // Whoever does not see the screen moves the cards with these.
+        .accessibilityActions {
+            if index > 0 { Button(tr(.cardUp)) { model.list.move(server.address, to: servers[index - 1].address) } }
+            if index + 1 < servers.count {
+                Button(tr(.cardDown)) { model.list.move(server.address, to: servers[index + 1].address) }
+            }
+        }
+    }
+
+    /// The card under the finger, drawn above the others.
+    @ViewBuilder
+    private var lifted: some View {
+        if let server = reorder.lifted.flatMap(model.list.find) {
+            ServerCard(server: server, check: model.checks[server.address], active: isActive(server), onPlay: {}, onMenu: {})
+                .frame(width: reorder.size.width, height: reorder.size.height)
+                .scaleEffect(1.03)
+                .shadow(color: Night.shade.opacity(0.7), radius: 16, y: 6)
+                .offset(x: reorder.origin.x, y: reorder.origin.y)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
 
     private func isActive(_ server: SavedServer) -> Bool {
         model.bridge.state.running && model.bridge.state.address == server.address
@@ -78,7 +147,6 @@ private struct ServerCard: View {
     let onPlay: () -> Void
     let onMenu: () -> Void
 
-    @State private var pressed = false
     @Environment(\.console) private var console
 
     private var offline: Bool {
@@ -121,13 +189,7 @@ private struct ServerCard: View {
         .clipShape(shape)
         .overlay { if active { shape.strokeBorder(Night.lantern, lineWidth: 2) } }
         .contentShape(shape)
-        .scaleEffect(pressed ? 0.98 : 1)
-        .animation(.snappy(duration: 0.2), value: pressed)
         .onTapGesture(perform: onPlay)
-        .onLongPressGesture(minimumDuration: 0.4) {
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            onMenu()
-        } onPressingChanged: { pressed = $0 }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint(active ? tr(.cardReopen) : tr(.cardPlay(console.look.shortName)))

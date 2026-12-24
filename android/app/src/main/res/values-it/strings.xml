@@ -14,7 +14,7 @@
 
     <!-- List -->
     <string name="list_title">I tuoi server</string>
-    <string name="list_hint">Tieni premuto un server per modificarlo. Trascinalo per spostarlo.</string>
+    <string name="list_hint">Tieni premuto un server per modificarlo.\nTrascinalo per spostarlo.</string>
     <string name="empty_title">Aggiungi il primo server</string>
     <string name="empty_body">Basta l\'indirizzo. Poi premi play e il server compare tra le partite LAN della %1$s.</string>
     <string name="card_play">Portaci la %1$s</string>

@@ -35,6 +35,16 @@ struct ServerListTests {
         #expect(reopen("not a list").isEmpty)
     }
 
+    @Test func aServerTakesThePlaceOfAnother() {
+        let list = ServerList(phone)
+        for name in ["d", "c", "b", "a"] { list.add(SavedServer(address: name, name: "", scenery: .reef)) }
+        list.move("a", to: "c")
+        #expect(list.servers.map(\.address) == ["b", "c", "a", "d"])
+        list.move("d", to: "b")
+        list.move("d", to: "missing")
+        #expect(ServerList(phone).servers.map(\.address) == ["d", "b", "c", "a"])
+    }
+
     @Test func whatIsSavedComesBackTheSame() {
         let list = ServerList(phone)
         for (index, scenery) in allScenery().enumerated() {

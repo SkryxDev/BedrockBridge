@@ -222,6 +222,23 @@
         }
       }
     },
+    "card_down": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move down"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sposta giù"
+          }
+        }
+      }
+    },
     "card_menu": {
       "extractionState": "manual",
       "localizations": {
@@ -269,6 +286,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostra a che punto è"
+          }
+        }
+      }
+    },
+    "card_up": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move up"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sposta su"
           }
         }
       }
@@ -1146,13 +1180,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Touch and hold a server to edit it."
+            "value": "Hold a server to edit it.\nDrag it to move it."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tieni premuto un server per modificarlo."
+            "value": "Tieni premuto un server per modificarlo.\nTrascinalo per spostarlo."
           }
         }
       }
@@ -1374,6 +1408,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Togli dalla lista"
+          }
+        }
+      }
+    },
+    "menu_share": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Condividi"
+          }
+        }
+      }
+    },
+    "menu_share_detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With a link or a QR code"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con un link o un codice QR"
           }
         }
       }
@@ -1867,6 +1935,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "Impostazioni"
+          }
+        }
+      }
+    },
+    "share_code": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR code of %1$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codice QR di %1$@"
+          }
+        }
+      }
+    },
+    "share_detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your friend points the camera at the code, or opens the link you send."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo amico inquadra il codice con la fotocamera, oppure apre il link che gli mandi."
+          }
+        }
+      }
+    },
+    "share_message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@\n%2$@\n\nAdd it to BedrockBridge: %3$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@\n%2$@\n\nAggiungilo a BedrockBridge: %3$@"
+          }
+        }
+      }
+    },
+    "share_send": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send the link"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manda il link"
+          }
+        }
+      }
+    },
+    "share_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share %1$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Condividi %1$@"
           }
         }
       }

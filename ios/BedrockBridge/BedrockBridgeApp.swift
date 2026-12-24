@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct BedrockBridgeApp: App {
+    @UIApplicationDelegateAdaptor private var delegate: AppDelegate
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var phase
 

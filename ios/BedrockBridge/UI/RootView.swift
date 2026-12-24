@@ -35,6 +35,13 @@ struct RootView: View {
             chosenPhoto = nil
             Task { await model.picked(item) }
         }
+        .onOpenURL(perform: model.arrived)
+        .onChange(of: model.list.servers, initial: true) { _, servers in HomeScreen.shared.offer(servers) }
+        .onChange(of: HomeScreen.shared.chosen, initial: true) { _, address in
+            guard let address else { return }
+            HomeScreen.shared.chosen = nil
+            if let server = model.list.find(address) { model.play(server) }
+        }
         .alert(tr(.backgroundFailed), isPresented: $model.photoFailed) {
             Button(tr(.ok)) {}
         }

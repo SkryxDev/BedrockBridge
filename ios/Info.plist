@@ -7,6 +7,17 @@
 		<key>UIColorName</key>
 		<string>Night</string>
 	</dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>dev.skryx.bedrockbridge</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>bedrockbridge</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Makes the server show up among your console's LAN games.</string>
 	<key>UIAppFonts</key>

@@ -4,7 +4,7 @@ import SwiftUI
 struct ServerMenu: View {
     let model: AppModel
 
-    private enum Part { case choices, background, remove }
+    private enum Part { case choices, background, share, remove }
     @State private var part = Part.choices
     @Environment(\.animations) private var animations
 
@@ -14,6 +14,7 @@ struct ServerMenu: View {
                 switch part {
                 case .choices: choices(server)
                 case .background: background(server)
+                case .share: SharePage(server: server)
                 case .remove: remove(server)
                 }
             }
@@ -33,6 +34,7 @@ struct ServerMenu: View {
                     model.edit(server)
                 }
                 choice(tr(.menuBackground), tr(.menuBackgroundDetail), .picture) { show(.background) }
+                choice(tr(.menuShare), tr(.menuShareDetail), .share) { show(.share) }
                 choice(tr(.menuRemove), nil, .trash, tint: Night.alarm) { show(.remove) }
             }
         }

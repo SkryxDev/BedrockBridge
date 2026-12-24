@@ -21,16 +21,19 @@ final class Draft {
     @ObservationIgnored private var sceneryChosen: Bool
     private var taken: [Scenery] { others.map(\.scenery) }
 
-    init(_ original: SavedServer?, others: [SavedServer]) {
+    /// Without a server it is a new one, whose address may come from a link.
+    init(_ original: SavedServer?, others: [SavedServer], linked: String? = nil) {
         self.original = original
         self.others = others
-        let parts = original.map { splitAddress(address: $0.address) }
+        let parts = (original?.address ?? linked).map { splitAddress(address: $0) }
         host = parts?.host ?? ""
         port = parts?.port ?? ""
         nickname = original?.nickname ?? ""
         scenery = original?.scenery ?? chooseScenery(name: "", address: "", used: others.map(\.scenery))
         photo = original?.photo
         sceneryChosen = original != nil
+        // If it is already in the list, say so right away.
+        if linked != nil { _ = finish() }
     }
 
     var typed: String { "\(host)|\(port)" }
@@ -63,15 +66,18 @@ final class Draft {
         }
     }
 
-    /// “home.net:19140” typed entirely in the first field must be split into the two.
+    /// “home.net:19140” or a whole shared message, pasted in the first field, must be split into the two.
     func splitHost() {
-        let text = host.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let colon = text.firstIndex(of: ":"), UInt16(text[text.index(after: colon)...]) != nil,
-              let whole = try? joinAddress(host: text, port: "")
-        else { return }
+        guard let whole = readLink(text: host) ?? wholeAddress else { return }
         let parts = splitAddress(address: whole)
         host = parts.host
         port = parts.port
+    }
+
+    private var wholeAddress: String? {
+        let text = host.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let colon = text.firstIndex(of: ":"), UInt16(text[text.index(after: colon)...]) != nil else { return nil }
+        return try? joinAddress(host: text, port: "")
     }
 
     /// The server to save, or nil if the address is not valid: then `error` says why.

@@ -60,15 +60,21 @@ struct CorePicture: View {
         let key = "\(name) \(columns) \(rows)" as NSString
         if let picture = Self.drawn.object(forKey: key) { return picture }
         let pixels = render(UInt32(columns), UInt32(rows))
-        guard let provider = CGDataProvider(data: pixels as CFData), let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let picture = CGImage(
-                  width: columns, height: rows, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: columns * 4,
-                  space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: provider,
-                  decode: nil, shouldInterpolate: false, intent: .defaultIntent
-              )
-        else { return nil }
+        guard let picture = CGImage.drawn(pixels, columns, rows) else { return nil }
         Self.drawn.setObject(picture, forKey: key)
         return picture
+    }
+}
+
+extension CGImage {
+    /// A drawing as it comes from the core.
+    static func drawn(_ pixels: Data, _ columns: Int, _ rows: Int) -> CGImage? {
+        guard let provider = CGDataProvider(data: pixels as CFData), let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        return CGImage(
+            width: columns, height: rows, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: columns * 4,
+            space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: provider,
+            decode: nil, shouldInterpolate: false, intent: .defaultIntent
+        )
     }
 }
 

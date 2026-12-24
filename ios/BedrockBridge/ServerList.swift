@@ -79,6 +79,16 @@ final class ServerList {
 
     func remove(_ address: String) { save(servers.filter { $0.address != address }) }
 
+    /// Puts a server in the place of another one, which makes room.
+    func move(_ address: String, to place: String) {
+        guard let from = servers.firstIndex(where: { $0.address == address }),
+              let to = servers.firstIndex(where: { $0.address == place })
+        else { return }
+        var moved = servers
+        moved.insert(moved.remove(at: from), at: to)
+        save(moved)
+    }
+
     /// Keeps up to date the name the server gives itself.
     func heard(_ address: String, name: String) {
         guard var server = find(address), !name.isEmpty else { return }

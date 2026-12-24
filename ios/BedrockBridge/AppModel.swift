@@ -59,10 +59,18 @@ final class AppModel {
 
     // MARK: Servers
 
-    /// Opens the page to add a server, or to edit one.
-    func edit(_ server: SavedServer?) {
-        draft = Draft(server, others: list.servers.filter { $0.address != server?.address })
+    /// Opens the page to edit a server or, without one, to add it. The address may come from a link.
+    func edit(_ server: SavedServer?, linked: String? = nil) {
+        draft = Draft(server, others: list.servers.filter { $0.address != server?.address }, linked: linked)
         open(.edit)
+    }
+
+    /// A link only fills in the page: the user decides.
+    func arrived(_ link: URL) {
+        guard let address = readLink(text: link.absoluteString) else { return }
+        held = nil
+        panelOpen = false
+        edit(nil, linked: address)
     }
 
     func saveDraft() {
@@ -83,7 +91,7 @@ final class AppModel {
     }
 
     /// While the list is on screen, keeps the servers' status up to date.
-    func watch(_ addresses: [String]) async {
+    func watch(_ addresses: Set<String>) async {
         while !Task.isCancelled {
             await withTaskGroup(of: (String, ServerCheck).self) { group in
                 for address in addresses { group.addTask { (address, await askServer(address)) } }

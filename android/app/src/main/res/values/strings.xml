@@ -15,7 +15,7 @@
 
     <!-- List -->
     <string name="list_title">Your servers</string>
-    <string name="list_hint">Hold a server to edit it. Drag it to move it.</string>
+    <string name="list_hint">Hold a server to edit it.\nDrag it to move it.</string>
     <string name="empty_title">Add your first server</string>
     <string name="empty_body">All you need is the address. Then press play and the server shows up among the %1$s\'s LAN games.</string>
     <string name="card_play">Send the %1$s there</string>

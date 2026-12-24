@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The app's icons, drawn with the same strokes as on Android.
 enum Icon: String {
-    case plus, close, back, forward, external, check, pencil, picture, trash, play, gear
+    case plus, close, back, forward, external, check, pencil, picture, share, trash, play, gear
 
     func view(_ size: CGFloat, _ color: Color) -> some View {
         Image("Icons/\(rawValue)").resizable().frame(width: size, height: size).foregroundStyle(color).accessibilityHidden(true)
@@ -45,19 +45,25 @@ struct BackButton: View {
     }
 }
 
+/// The look of the main button.
+struct MainLabel: View {
+    let text: String
+
+    var body: some View {
+        Text(text).type(.labelLarge, Night.onLantern)
+            .padding(.horizontal, 18).padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 60)
+            .background(Night.lantern, in: .rect(cornerRadius: 20))
+    }
+}
+
 /// A page's main action: there is only one.
 struct MainButton: View {
     let text: String
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Text(text).type(.labelLarge, Night.onLantern)
-                .padding(.horizontal, 18).padding(.vertical, 8)
-                .frame(maxWidth: .infinity, minHeight: 60)
-                .background(Night.lantern, in: .rect(cornerRadius: 20))
-        }
-        .buttonStyle(PressStyle())
+        Button(action: action) { MainLabel(text: text) }.buttonStyle(PressStyle())
     }
 }
 
