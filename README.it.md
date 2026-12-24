@@ -28,6 +28,12 @@ Niente pubblicità, niente tracciamento, niente DNS da cambiare sulla console.
 
 <p align="center">
   <img src="docs/assets/screens-it.png" alt="La lista dei server, il pannello di play, la scelta della console e un server condiviso con un codice QR" width="100%">
+  <br><em>Android</em>
+</p>
+
+<p align="center">
+  <img src="docs/assets/iphone-it.png" alt="L'app su un iPhone 17 Pro: la lista dei server, l'attesa della console, la console mandata sul server e gli sfondi" width="100%">
+  <br><em>iPhone</em>
 </p>
 
 ## Perché esiste

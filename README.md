@@ -28,6 +28,12 @@ No ads, no tracking, no DNS to change on the console.
 
 <p align="center">
   <img src="docs/assets/screens-en.png" alt="The server list, the play panel, the choice of console and a server shared with a QR code" width="100%">
+  <br><em>Android</em>
+</p>
+
+<p align="center">
+  <img src="docs/assets/iphone-en.png" alt="The app on an iPhone 17 Pro: the server list, the wait for the console, the console on its way to the server and the backgrounds" width="100%">
+  <br><em>iPhone</em>
 </p>
 
 ## Why it exists
